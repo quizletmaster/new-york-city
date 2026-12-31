@@ -46,7 +46,7 @@ export class Crowd{
     for(const k in this.looks)for(const l of this.looks[k].lod)l.n=0;
     P.sort((a,b)=>a.d-b.d);for(const p of P){if(!p.vis&&!p.cast)continue;const L=this.looks[p.look];let l=L.lod[p.d<NR?0:1];if(l.n>=l.cap)l=L.lod[1];if(l.n>=l.cap)continue;const i=l.n++,I=l.I,C=L.data.J.clips;l.m.setMatrixAt(i,p.m);
       this.frames(p,C[p.clip],p.t,_f);const a=I.cF0.array,b=I.cF1.array,j=i*4;if(p.was){b[j]=_f[0];b[j+1]=_f[1];b[j+2]=_f[2];b[j+3]=p.mix;this.frames(p,C[p.was],p.wt,_f)}else b[j+3]=0;a[j]=_f[0];a[j+1]=_f[1];a[j+2]=_f[2];a[j+3]=p.head;p.col.forEach((c,k)=>{const q=I['cC'+(k+1)].array;q[j]=c.r;q[j+1]=c.g;q[j+2]=c.b});this.tris+=l.tris;
-      if(p.d>9&&nb<80){_m.makeTranslation(p.x,p.y+.012,p.z);this.blob.setMatrixAt(nb++,_m)}}
+      if(nb<80){const q=p.d>9?1:.8;_m.makeScale(q,1,q);_m.setPosition(p.x,p.y+.012,p.z);this.blob.setMatrixAt(nb++,_m)}}
     for(const k in this.looks)for(const l of this.looks[k].lod){l.m.count=l.n;l.m.visible=l.n>0;if(l.n){l.m.instanceMatrix.needsUpdate=true;for(const a in l.I)l.I[a].needsUpdate=true}}this.blob.count=nb;this.blob.visible=nb>0;if(nb)this.blob.instanceMatrix.needsUpdate=true}
 }
 const _t=new M4,_m=new M4,_e=new THREE.Euler,_q=new THREE.Quaternion,_p=new V,_s=new V,_f=[0,0,0];

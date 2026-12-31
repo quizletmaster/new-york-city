@@ -15,7 +15,7 @@ export const FRIENDS=[
 export function setupFriends(){for(const f of FRIENDS){if(!free(f.x,f.z,.4))for(let k=0;k<60;k++){const a=k*2.4,r=.3+k*.06,x=f.x+Math.sin(a)*r,z=f.z+Math.cos(a)*r;if(free(x,z,.45)){f.x=x;f.z=z;break}}
     f.p=G.crowd.add(f.look,{x:f.x,z:f.z,yaw:f.yaw,sc:1});f.p.y=G.city.groundHeight(f.x,f.z);f.n=G.people.npc(f.p,'friend',{friend:1,st:'stand',home:{yaw:f.yaw},clip:'idle'});G.city.addSolid({minX:f.x-.22,maxX:f.x+.22,minZ:f.z-.22,maxZ:f.z+.22,minY:0,maxY:1.75,kind:'person'});
     PINS.push({x:f.x,z:f.z,c:f.c,t:f.t,name:f.about,when:()=>!!G.flags['met_'+f.id]})}
-  G.landlord=FRIENDS[0];G.dealer=FRIENDS[1];const small=matchMedia('(pointer:coarse)').matches;
+  G.friends=FRIENDS;G.landlord=FRIENDS[0];G.dealer=FRIENDS[1];const small=matchMedia('(pointer:coarse)').matches;
   G.ticks.push(dt=>{if(G.room)return;const P=G.pl;for(const f of FRIENDS){const d=f.d=hypot(P.x-f.x,P.z-f.z);if(d<42&&!f.load&&!small){f.load=1;full(f).catch(e=>{console.warn(f.id,e.message)})}
       const want=atan2(P.x-f.x,P.z-f.z),near=d<7;if(f.ch){const on=d<18;if(f.ch.group.visible!==on){f.ch.group.visible=on;f.p.hide=on}if(on){const off=wrap(want-f.yaw);f.ch.wantYaw=near?wrap(f.yaw+Math.max(-1.1,Math.min(1.1,off))):f.yaw;f.ch.look=near?f.eye.set(P.x+Math.sin(P.dir)*.5*(1-P.croc.up),P.y+.45+.95*P.croc.up,P.z+Math.cos(P.dir)*.5*(1-P.croc.up)):null;f.ch.update(dt)}}else{f.n.wantHead=near?Math.max(-1.1,Math.min(1.1,wrap(want-f.yaw))):0;f.p.head+=(f.n.wantHead-f.p.head)*Math.min(1,dt*5)}
       if(d<9&&!f.hey){f.hey=1;ui.say(f.n,pick(HEY[f.id]),3)}if(d>30)f.hey=0}});

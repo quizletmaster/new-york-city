@@ -11,7 +11,7 @@ export class Goals{
       {id:'out',t:'Leave the waterfall',s:'Follow the walkway through the water. Your stomach is growling.',done:()=>hypot(G.pl.x-115,G.pl.z+109)>24},
       {id:'grab',t:'Steal something to eat',s:'Yellow fans show where people look. Stay low, tiptoe with C, take food when the seller looks away.',at:()=>{let b=null,d=1e9;for(const s of G.world.src)if(!s.bin&&s.n>0&&!s.off){const q=hypot(s.x-G.pl.x,s.z-G.pl.z);if(q<d){d=q;b=s}}return b},ev:'took'},
       {id:'eat',t:'Eat it',s:'Press F. Or keep it to sell.',ev:'ate',ev2:'sold',skip:()=>G.flags.pigeon},
-      {id:'pigeon',t:'Find the pigeon who buys food',s:'She has a counter in the courtyard south of Market Street.',at:()=>PIGEON,ev:'pigeon'},
+      {id:'pigeon',t:'Find the pigeon who buys food',s:'She has a stand in the courtyard south of Market Street.',at:()=>PIGEON,ev:'pigeon'},
       {id:'coat',t:'Save up $12 for the trench coat',s:'Sell food to the pigeon. In a coat you can walk right past people.',at:()=>PIGEON,done:()=>G.own.coat},
       {id:'stand',t:'Stand up in your coat',s:'Press Space, then walk up to somebody. Do not run. Do not eat from bins.',done:()=>G.pl.disguise()>0&&G.people.all.some(n=>n.d<4&&n.see)},
       {id:'uni',t:'Buy a hot dog uniform',s:'$25 at the pigeon. A job pays better than stealing.',at:()=>PIGEON,done:()=>G.own.vendor||G.own.taxi||G.own.fire},

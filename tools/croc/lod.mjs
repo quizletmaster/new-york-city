@@ -1,0 +1,9 @@
+// Adds two lighter triangle lists for the skin to data/croc.bin: one for the Smooth picture, one for the shadow.
+// npm pack meshoptimizer@0.22.0, unpack it, then: node tools/croc/lod.mjs <folder of meshopt_simplifier.module.js>
+import fs from 'fs';import path from 'path';
+const{MeshoptSimplifier:S}=await import(path.resolve(process.argv[2],'meshopt_simplifier.module.js'));await S.ready;S.useExperimentalFeatures=true;
+const D=path.join(import.meta.dirname,'../../data/'),J=JSON.parse(fs.readFileSync(D+'croc.json')),p=J.parts.skin,T={Uint16Array,Int16Array,Uint32Array,Uint8Array,Int8Array,Float32Array},end=J.end||fs.statSync(D+'croc.bin').size,b=fs.readFileSync(D+'croc.bin').subarray(0,end),buf=b.buffer.slice(b.byteOffset,b.byteOffset+end),A={u8:Uint8Array,i8:Int8Array,u16:Uint16Array,i16:Int16Array,u32:Uint32Array,f32:Float32Array,...T};
+const get=([o,l,t])=>new A[t](buf,o,l),q=get(p.pos),n=get(p.nor),uv=get(p.uv),idx=Uint32Array.from(get(p.idx)),P=new Float32Array(p.n*3),B=new Float32Array(p.n*5);const nk=n instanceof Int8Array?127:32767,uk=uv instanceof Uint16Array?65535:1;
+for(let i=0;i<p.n;i++){for(let k=0;k<3;k++){P[i*3+k]=q[i*4+k]/32767*p.h+p.c[k];B[i*5+k]=n[i*4+k]/nk}B[i*5+3]=uv[i*2]/uk;B[i*5+4]=uv[i*2+1]/uk}
+const add=[];p.lod=[];let at=Math.ceil(end/4)*4;add.push(Buffer.alloc(at-end));for(const[tris,w,flags]of[[21000,[.35,.35,.35,.6,.6],[]],[7000,[.02,.02,.02,.0,.0],[]]]){const[r,e]=S.simplifyWithAttributes(idx,P,3,B,5,w,null,tris*3,.05,flags);const small=p.n<65536,o=small?Uint16Array.from(r):r;p.lod.push([at,o.length,p.idx[2]]);let u=Buffer.from(o.buffer,o.byteOffset,o.byteLength);if(u.length%4)u=Buffer.concat([u,Buffer.alloc(4-u.length%4)]);add.push(u);at+=u.length;console.log(tris,'->',r.length/3,'error',e.toFixed(5))}
+J.end=end;fs.writeFileSync(D+'croc.bin',Buffer.concat([b,...add]));fs.writeFileSync(D+'croc.json',JSON.stringify(J));
