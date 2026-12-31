@@ -1,0 +1,10 @@
+# made by ./build.sh from the parts in src/
+city.js
+
+# never save these
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+.DS_Store
