@@ -1,1 +1,43 @@
-# new-york-city
+# Croc About Town
+
+A free-roaming browser game. You are a crocodile who lives behind a waterfall in the middle of a New York style city. Sneak food, sell it to a pigeon, buy a trench coat, get a job, buy a car, make a home.
+
+What is done and what could come next is in [GAME_PLAN.md](GAME_PLAN.md).
+
+## Run it
+
+The city is written in parts, which are joined into `city.js`:
+
+```bash
+./build.sh
+```
+
+Then serve the folder and open http://localhost:8000/ (a double-clicked file cannot load the models):
+
+```bash
+python3 -m http.server 8000
+```
+
+| Page | What it is |
+|---|---|
+| `index.html` | The game |
+| `city-test.html` | The city on its own, with set views and no people |
+
+Handy endings for the address: `?quality=high` for the Sharp picture, `?res=1k`, `2k` or `4k` for the size of the crocodile's skin pictures.
+
+## What is where
+
+| Folder | Contents |
+|---|---|
+| `src/` | The city, in parts: streets, buildings, waterfall, park, signs, light |
+| `game/` | The game: player, people, food, jobs, cars, rooms, mini-games, screens |
+| `data/` | Models, skin pictures and walks, ready to load |
+| `tools/croc/` | The scripts that sculpt, paint and rig the crocodile and cut its clothes |
+
+Three.js 0.170.0 comes from cdn.jsdelivr.net. The only build step is joining the city parts.
+
+## Thanks
+
+- People: bodies, base clothing and hair from MakeHuman and community assets, CC0.
+- Walks: adapted from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), created with funding from NSF EIA-0196217.
+- The city, the cars and the crocodile are made in code. All shop, company and street names are invented.

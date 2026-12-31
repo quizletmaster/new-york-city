@@ -1,0 +1,39 @@
+# Game plan: Croc About Town
+
+**The game in one line:** you are a crocodile in a trench coat, trying to live a normal life in a big city.
+
+**Mood:** funny and cosy. Nobody gets hurt and there are no weapons. If animal control catches you, you are driven home and lose your snacks.
+
+**What you do:** find food, sell some, buy a disguise, work, spend it on a car and a home, play. No order is forced after the first few hints.
+
+**Own names and look:** the idea of a sneaky animal among people is an old one, but the character, map, names and jokes here are our own.
+
+## Done
+
+| Step | What is in the game |
+|---|---|
+| 1. The crocodile | A 3 metre American crocodile, sculpted from published measurements and reference photos. Walks, runs, tiptoes, swims, stands up, eats |
+| 2. People | Walkers on the sidewalks, cart sellers, picnickers. Theo, Vince, Nadia and Jay live here and talk to you |
+| 3. Sneaking | People have a field of view and get suspicious. Bushes, water and corners hide you. Animal control comes with a net |
+| 4. Food and money | Carts, stalls, picnics and bins. Dolores the pigeon buys food and sells clothes in a courtyard off Market Street |
+| 5. Disguises | Trench coat, hot dog uniform, taxi uniform, firefighter gear, puffer jacket, tuxedo. A coat only works standing up |
+| 6. Jobs | Taxi driver, hot dog vendor, firefighter. Each gets harder and pays more |
+| 7. Cars | Drive a taxi at work. Buy a car from Vince on Bexley Avenue: five kinds, $180 to $900 |
+| 8. Home | Furnish the den under the falls. Rent an apartment on Stone Row from Theo for $300. Sleep to feel rested |
+| 9. Mini-games | Basketball at Linden Courts, bowling at Spare Time Lanes, three machines at Comet Arcade, fishing in the Maple Green pond. Each has a prize for the den, except fishing, where you keep the fish |
+
+## Could come next
+
+| Step | Idea |
+|---|---|
+| 10. A mystery | Something odd about the waterfall, to look into whenever you like |
+| 11. A changing city | Day and night, rain and snow, parades, new neighbourhoods |
+
+Smaller ideas: more jobs (bakery, museum guard), more residents with their own errands, more room in the apartment.
+
+## Limits to know about
+
+- Speed has not been measured on a real computer yet. Press P, then Speed readout, to see it.
+- The Smooth picture draws roughly 60 to 230 batches and 230,000 to 510,000 triangles, depending on the place. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks.
+- Saved games stay in one browser on one device.
+- On phones, the four residents use the simpler body.
