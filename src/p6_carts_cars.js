@@ -117,7 +117,7 @@ function carParts(G,S,b,q,paint,o={}){const{zF,zR,ring}=b,hw=S.W/2;for(const s o
     for(const z of o.seams||[S.wb/2-S.R-.12,(S.win[0][1]+(S.win[1]?.[0]??S.win[0][1]-.4))/2,-S.wb/2+S.R+.14]){const r=ring(z);for(const s of[-1,1])for(let j=2;j<4;j++){const a=r[j],c=r[j+1],x0=s*(a[0]+.004),x1=s*(c[0]+.004),V=[[x0,a[1],z-.006],[x0,a[1],z+.006],[x1,c[1],z+.006],[x1,c[1],z-.006]];s>0?G.quad(V[1],V[0],V[3],V[2],dk):G.quad(V[0],V[1],V[2],V[3],dk)}}
     for(const w of S.win.slice(0,2))for(const s of[-1,1]){const z=w[1]+.12;G.box(s>0?hw-.02:-hw-.02,S.belt-.13,z-.07,s>0?hw+.02:-hw+.02,S.belt-.1,z+.07,paint)}
     for(const s of[-1,1])G.box(s*hw*.5-.2,S.top[2][1]+.012,S.top[2][0]-.09,s*hw*.5+.2,S.top[2][1]+.024,S.top[2][0]-.075,dk)}}
-function buildCar(type,q){if(type==='bus')return buildBus(q);XF=q===2?1:0;if(XF)q=0;const G=new Geo,P={...MAT.paint,l:63,s:.2,g:.76},S=SHAPE[type==='taxi'?'cab':type],b=carBody(G,S,q,P);carParts(G,S,b,q,P,{lp:type==='taxi'?'lp3':type==='suv'?'lp2':'lp1'});
+function buildCar(type,q){if(type==='bus')return buildBus(q);if(type==='engine'){const G=new Geo;engineModel(G,G,q===1?1:0);return G}XF=q===2?1:0;if(XF)q=0;const G=new Geo,P={...MAT.paint,l:63,s:.2,g:.76},S=SHAPE[type==='taxi'?'cab':type],b=carBody(G,S,q,P);carParts(G,S,b,q,P,{lp:type==='taxi'?'lp3':type==='suv'?'lp2':'lp1'});
   if(type==='taxi'&&!XF){for(const s of[-1,1]){push(s*(S.W/2+.007),.56,-.12,s*PI/2);G.pic('taxidoor',-.875,0,.875,1.75/UVR.taxidoor.r,0,{m:1,g:.6});pop()}}
   if(type==='taxi'){const y=S.top[3][1];G.soft(0,y+.005,-.12,.62,.17,.2,tint(MAT.paint,'#22211f'),.03);for(const a of[0,PI]){push(0,y+.02,-.12,a);G.pic('taxiroof',-.28,0,.28,.13,.104,{e:.22});pop()}}
   return G}
