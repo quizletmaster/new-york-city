@@ -5,7 +5,7 @@ import {PIGEON} from './world.js';
 import {PINS} from './map.js';
 const near=(x,z,r=6)=>hypot(G.pl.x-x,G.pl.z-z)<r;
 export class Goals{
-  constructor(){this.pin={x:0,z:0,c:'#ffc52e',t:'!',name:'What to do next',goal:1,when:()=>this.on&&!!this.on.at};PINS.push(this.pin);
+  constructor(){this.pin={x:0,z:0,c:'#ffc52e',t:'!',name:'What to do next',goal:1,when:()=>this.on&&!!this.on.at&&!G.job};PINS.push(this.pin);
     const jobs=()=>(G.xp.vendor||0)+(G.xp.taxi||0)+(G.xp.fire||0)>0;
     this.L=[
       {id:'out',t:'Leave the waterfall',s:'Follow the walkway through the water. Your stomach is growling.',done:()=>hypot(G.pl.x-115,G.pl.z+109)>24},

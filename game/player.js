@@ -22,7 +22,7 @@ export class Player{
     this.blow=max(0,this.blow-dt);this.wet=max(0,this.wet-dt*.05);
     if(this.eat&&this.eat.t<1.1){l*=.35}
     // what the stick asks for, seen from the camera
-    let want=this.dir,go=0;if(l>.08){want=atan2(mx*cos(this.yaw)-mz*sin(this.yaw),-mx*sin(this.yaw)-mz*cos(this.yaw));go=min(l,1)}
+    let want=this.dir,go=0;if(this.goto){const g=this.goto,dx=g.x-this.x,dz=g.z-this.z,d=hypot(dx,dz);g.t=(g.t||0)+dt;if(d<(g.r||.12)||g.t>4){this.goto=null;g.done&&g.done()}else{want=atan2(dx,dz);go=min(1,.35+d);run=!!g.run}}else if(l>.08){want=atan2(mx*cos(this.yaw)-mz*sin(this.yaw),-mx*sin(this.yaw)-mz*cos(this.yaw));go=min(l,1)}
     const swim=this.st==='swim',up=this.up;let top=swim?(run||inp.run?2.6:1.7):up?(run?3.0:1.45):this.tip?.95:run?5.6:1.9;if(this.st==='bush'){top=.0}
     if(run&&go>.1&&top>2.2&&!swim){G.stam=max(0,G.stam-dt/(G.own.shoes?13:9));if(G.stam<=.02)G.tired=1.5}else G.stam=min(1,G.stam+dt/(G.hunger<15?22:7));if(G.tired>0){G.tired-=dt;top=min(top,1.9);}
     const diff=wrap(want-this.dir),tr=up?6.5:swim?2.6:this.sp>3?2.9:3.6,turn=go>.05?clamp(diff*6,-tr,tr):0;this.dir=wrap(this.dir+turn*dt);const al=max(0,cos(diff));const sp=go*top*(up?.35+.65*al:al*al*.92+.08*al);this.sp=damp(this.sp,sp,this.sp<sp?(up?7:4.2):9,dt);if(this.sp<.02)this.sp=0;
@@ -52,10 +52,10 @@ export class Player{
     if(this.shake>0){this.shake-=dt;cam.position.x+=rand(-.03,.03)*this.shake*3;cam.position.y+=rand(-.03,.03)*this.shake*3}
     _t.copy(this.view);_t.y+=.05;cam.lookAt(_t);cam.updateMatrixWorld()}
   // --- hiding places
-  hide(b){if(this.st==='bush'){this.leave();return}this.stand(false);this.st='bush';this.hideIn=b;this.back={x:this.x,z:this.z};this.x=b.x;this.z=b.z;this.y=G.city.groundHeight(b.x,b.z);this.sp=0;b.shake=1;this.tip=false;G.snd&&G.snd.rustle();G.law.tuck()}
+  hide(b){if(this.st==='bush'){this.leave();return}this.stand(false);this.st='bush';this.hideIn=b;this.back={x:this.x,z:this.z};this.x=b.x;this.z=b.z;this.y=G.city.groundHeight(b.x,b.z);this.sp=0;b.shake=1;this.tip=false;G.snd&&G.snd.rustle();G.people.tuck()}
   leave(){const b=this.hideIn;let k=0;for(;k<24;k++){const a=this.yaw+PI+(k&1?-1:1)*(k>>1)*.27,x=b.x+sin(a)*(b.r+.75),z=b.z+cos(a)*(b.r+.75);if(free(x,z,.4,.6)){this.x=x;this.z=z;this.dir=a;break}}if(k===24){this.x=this.back.x;this.z=this.back.z}b.shake=1;this.st='free';this.hideIn=null;G.snd&&G.snd.rustle()}
   dive(w){this.stand(false);if(this.outfit!=='none'){this.wear('none');ui.toast('You fold your clothes and slip in.')}let r=0;for(let k=0;k<40;k++){const x=this.x+(w.x-this.x)*k/40,z=this.z+(w.z-this.z)*k/40;if(w.test(x,z,.7)){this.x=x;this.z=z;r=1;break}}
-    if(!r&&w.name==='falls'){const a=atan2(this.x-w.x,this.z-w.z);const s=abs(sin(a))<.16?(a<0?-1:1)*.2+0:0;this.x=w.x+sin(a+s)*16.2;this.z=w.z+cos(a+s)*16.2;r=1}if(!r)return;this.st='swim';this.water=w;this.y=w.y-.2;this.tip=false;G.snd&&G.snd.splash();G.law.tuck()}
+    if(!r&&w.name==='falls'){const a=atan2(this.x-w.x,this.z-w.z);const s=abs(sin(a))<.16?(a<0?-1:1)*.2+0:0;this.x=w.x+sin(a+s)*16.2;this.z=w.z+cos(a+s)*16.2;r=1}if(!r)return;this.st='swim';this.water=w;this.y=w.y-.2;this.tip=false;G.snd&&G.snd.splash();G.people.tuck()}
   bank(){const w=this.water;for(let q=0;q<2;q++)for(let k=0;k<20;k++){const a=this.dir+(k&1?-1:1)*(k>>1)*.3;for(const d of q?[1.4,1.9,2.4,3]:[1.1,1.5,2]){const x=this.x+sin(a)*d,z=this.z+cos(a)*d;if(!w.test(x,z,-.3)&&free(x,z,.4,.6)&&G.city.groundHeight(x,z)>-.3)return[x,z,a]}}return null}
   climb(){const b=this.bank();if(!b)return;this.x=b[0];this.z=b[1];this.dir=b[2];this.y=G.city.groundHeight(b[0],b[1]);this.st='free';this.water=null;this.wet=1;G.snd&&G.snd.splash()}
 }
