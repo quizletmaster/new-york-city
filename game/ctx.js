@@ -3,7 +3,7 @@ export const G={cash:3,food:[],bag:6,hunger:80,stam:1,place:'city',mode:'free',t
 export const {sin,cos,abs,min,max,hypot,PI,sqrt,floor,atan2,exp,round,random}=Math;
 export const TAU=PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt)),ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},wrap=a=>{a=(a+PI)%TAU;return a<0?a+PI:a-PI},pick=a=>a[floor(random()*a.length)],rand=(a,b)=>a+(b-a)*random(),money=v=>'$'+(v%1?v.toFixed(2):v);
 export const rng=s=>()=>(s=s*16807%2147483647)/2147483647;
-const KEY='halden.croc.1',KEEP=['cash','food','bag','hunger','own','flags','xp','furn','cars','best','outfit','home'];
+const KEY='halden.croc.1',KEEP=['cash','food','bag','hunger','own','flags','xp','furn','cars','best','outfit','home','hour','day'];
 export const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 export function save(){const o={};for(const k of KEEP)if(G[k]!==undefined)o[k]=G[k];store.set(KEY,JSON.stringify(o))}
 export function load(){try{const o=JSON.parse(store.get(KEY)||'null');if(!o)return false;for(const k of KEEP)if(o[k]!==undefined)G[k]=o[k];return true}catch(e){return false}}

@@ -74,6 +74,7 @@ class Geo{
 
 // ================================================================ shaders
 const SUN_DIR=new THREE.Vector3(.55,1.05,.62).normalize(),SUN_COLOR='#fff4e6',SUN_POWER=2.35,HAZE=new THREE.Color('#b9cbdc'),VX={x:-115,z:-311,w:460,d:426},GX={x:115,z:-98,s:452}; // boxes covered by the light volume and by the ground shading
+const NV={ny:12,k:3.46}; // the volume of lamp light: twelve layers, thin near the ground, up to 40 m
 const VERT=`
 precision highp sampler2DArray;
 attribute vec4 aCol; attribute vec4 aMat;
@@ -114,6 +115,8 @@ precision highp float; precision highp int; precision highp sampler2DArray; prec
 #include <packing>
 uniform sampler2DArray tT; uniform sampler2DArray tA; uniform sampler2DShadow tS; uniform sampler3D tV; uniform samplerCube tE; uniform samplerCube tE2; uniform vec3 uP0; uniform vec3 uP1; uniform float uMix; uniform sampler2D tG;
 uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uHaze; uniform float uFog; uniform float uSig[28]; uniform float uBake; uniform float uTime;
+// day and night: the older shadow that fades out, daylight, night sky, lamp light and where it comes from
+uniform sampler2DShadow tS0; uniform mat4 uSM0; uniform float uSF; uniform vec3 uDay; uniform vec3 uSkyA; uniform float uNight; uniform sampler3D tN; uniform sampler3D tO; uniform vec3 uGlowC; uniform vec3 uSunD; uniform float uWin; uniform float uInn; uniform float uDk;
 varying vec2 vUv; varying vec4 vCol; flat varying vec4 vMat; varying vec3 vW; varying vec3 vN; varying vec3 vSC;
 #ifdef USE_SHADOWMAP
  #if NUM_DIR_LIGHT_SHADOWS > 0
@@ -123,9 +126,10 @@ varying vec2 vUv; varying vec4 vCol; flat varying vec4 vMat; varying vec3 vW; va
   vec4 c=step(vec4(z),d);return mix(mix(c.x,c.y,f.x),mix(c.z,c.w,f.x),f.y);}
  #endif
 #endif
-float baked(vec3 s){ if(any(lessThan(s,vec3(.002)))||any(greaterThan(s,vec3(.998))))return 1.;
-  s.z-=.00020; float tx=1./float(textureSize(tS,0).x); vec2 o=vec2(.85*tx,.35*tx);
-  return .25*(texture(tS,s+vec3(o.x,o.y,0.))+texture(tS,s+vec3(-o.y,o.x,0.))+texture(tS,s+vec3(-o.x,-o.y,0.))+texture(tS,s+vec3(o.y,-o.x,0.)));}
+float bakedIn(sampler2DShadow m,vec3 s){ if(any(lessThan(s,vec3(.002)))||any(greaterThan(s,vec3(.998))))return 1.;
+  s.z-=.00020; float tx=1./float(textureSize(m,0).x); vec2 o=vec2(.85*tx,.35*tx);
+  return .25*(texture(m,s+vec3(o.x,o.y,0.))+texture(m,s+vec3(-o.y,o.x,0.))+texture(m,s+vec3(-o.x,-o.y,0.))+texture(m,s+vec3(o.y,-o.x,0.)));}
+float baked(vec3 s){float b=bakedIn(tS,s); if(uSF<1.)b=mix(bakedIn(tS0,(uSM0*vec4(vW+normalize(vN)*.07,1.)).xyz*.5+.5),b,uSF); return b;}
 float sunlit(){
   float s=1.; bool far=true;
   #ifdef USE_SHADOWMAP
@@ -136,9 +140,11 @@ float sunlit(){
   #endif
   return baked(vSC);}
 // light of the street canyon: colour = sky plus sunshine bounced off walls, a = how much sky is visible
-vec4 canyon(vec3 p,vec3 n){p+=n*2.4;return texture(tV,vec3((p.x-(${VX.x}.))/${VX.w}.,log2(1.+max(p.y,0.)*.25)/5.8,(p.z-(${VX.z}.))/${VX.d}.));}
+// light of lamps, signs and shop windows: how much there is and from which side it comes
+vec3 lamps(vec3 p,vec3 n){p+=n*.55;vec3 q=vec3((p.x-(${VX.x}.))/${VX.w}.,log2(1.+max(p.y,0.)*.25)/${NV.k},(p.z-(${VX.z}.))/${VX.d}.);vec3 c=texture(tN,q).rgb;if(c.r+c.g<.0015)return vec3(0.);vec3 d=texture(tO,q).xyz*2.-1.;return c*1.35*(max(dot(n,d),0.)+max(1.-length(d),0.)*.25+.05);}
+vec4 canyon(vec3 p,vec3 n){vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;return c;}
 vec3 mirror(vec3 R,float rough){vec3 k=vec3(.45,.225,.45);vec3 c=textureLod(tE,R*46.+clamp(vW-uP0,-60.,60.)*k,rough*7.).rgb;if(uMix>0.)c=mix(c,textureLod(tE2,R*46.+clamp(vW-uP1,-60.,60.)*k,rough*7.).rgb,uMix);return min(c,vec3(1.25));}
-vec3 haze(vec3 c){vec3 d=vW-cameraPosition;float l=length(d);float f=1.-exp(-pow(l*uFog,1.25));float s=max(dot(d/l,uSun),0.);return mix(c,uHaze+vec3(.22,.16,.08)*s*s*s,f*(1.-.35*clamp(vW.y/260.,0.,1.)));}
+vec3 haze(vec3 c){vec3 d=vW-cameraPosition;float l=length(d);float f=1.-exp(-pow(l*uFog,1.25));float s=max(dot(d/l,uSunD),0.);return mix(c,uHaze+uGlowC*s*s*s,f*(1.-.35*clamp(vW.y/260.,0.,1.)));}
 `;
 const FRAG=LIGHT+`
 void main(){
@@ -172,8 +178,8 @@ void main(){
   #endif
   float w=vMat.w; vec3 em=vec3(0.);
   if(w>=127.5){ // indoors: steady warm light, no sky
-    amb=vec3(1.,.94,.84)*((w-128.)/127.*3.1)*(.8+.25*N.y); sh=0.; cn.a=.0;
-  } else if(w>100.5){float q=uSig[int(w-100.5)]; em=alb*q*7.; alb*=.12;} else em=alb*w*.032;
+    amb=vec3(1.,.94,.84)*((w-128.)/127.*3.1*uInn)*(.8+.25*N.y); sh=0.; cn.a=.0;
+  } else if(w>100.5){float q=uSig[int(w-100.5)]; em=alb*q*7.; if(w<124.5)alb*=.12;} else em=alb*w*.032;
   vec3 col=alb*(1.-metal)*RECIPROCAL_PI*(uSunC*nl*sh+amb*ao);
   if(g>.02){
     vec3 R=reflect(V,N); float f=pow(1.-clamp(-dot(N,V),0.,1.),5.); vec3 F=mix(vec3(.04),alb,metal); F+=(1.-F)*f*g*g*g*.8;
@@ -182,7 +188,7 @@ void main(){
   }
   #ifdef GLASS
     vec3 G=N; if(dot(G,V)>0.)G=-G; vec3 R=reflect(V,G); float f=.055+.945*pow(1.-abs(dot(G,V)),5.); vec4 sm=texture(tT,vec3(vUv*.35,float(${'NOISE'})));
-    float glint=pow(max(dot(R,uSun),0.),1800.)*sunlit()*6.; a=clamp(f*1.15+.05+.05*sm.g*nl*sh,0.,1.);
+    float glint=pow(max(dot(R,uSun),0.),1800.)*sunlit()*2.55*uSunC.g; a=clamp(f*1.15+.05+.05*sm.g*nl*sh,0.,1.);
     col=(mirror(R,.03)*f*1.15+vec3(.035,.045,.045)*amb*.5+(.02+.05*sm.g)*nl*sh*uSunC*.3+glint)/a;
   #endif
   col+=em;
@@ -239,15 +245,17 @@ void main(){
       float e=min(min(wc.x,ws.x-wc.x),min(wc.y,ws.y-wc.y)); float fm=1.-clamp((e-fr)/bw+.5,0.,1.);
       if(nd.x>1.5)fm=max(fm,1.-clamp((m.x-fr*.42)/bw+.5,0.,1.)); if(nd.y>1.5)fm=max(fm,1.-clamp((m.y-fr*.42)/bw+.5,0.,1.)); fm*=1.-smoothstep(.2,.6,px);
       // room behind the glass
-      float open=1.; vec3 room=vec3(.018,.02,.022);
-      bool lit=a2<S6.w; float bl=0.;
+      vec3 room=vec3(.018,.02,.022)*uDk;
+      // after dark a window here and there, and on office floors whole runs of them, have the light on
+      bool lit=a2<S6.w*uDk; vec3 lc=vec3(1.); if(uWin>0.){float a4=h1(hs+31.7),a5=h1(vec3(floor(cell.x/5.),cell.y,seed*11.+float(id)));bool on=mix(a4,a5,step(1.5,S2.z)*.6+.2)<uWin*1.02-.01;lit=lit||on;lc=a4*7.-floor(a4*7.)<.66?vec3(1.12,.84,.50):vec3(.92,1.,1.02);lc=mix(vec3(1.),lc,min(uWin*4.,1.));if(on&&a3>.972)lc=vec3(.42,.68,1.35)*(.75+.35*sin(uTime*7.+a2*40.)*sin(uTime*3.1+a4*9.));}
+      float bl=0.;
       if(a1<S4.w){float r=a3; float len=r<.25?1.:r<.6?.45+.3*a2:.16+.2*a2; vec2 bq=c2+sl*.09; float top=(hi.y-bq.y)/ws.y; bl=clamp((len-top)*ws.y/max(fw.y,.01)+.5,0.,1.);}
-      if(!isSp&&bl<.999&&px<.22){ float cy=hi.y+.28-c2.y; vec3 rc=vec3(.05,.052,.055);
-        if(sl.y>.03){float tt=cy/sl.y; vec2 cp=vec2(c2.x+cell.x*cw+sl.x*tt,tt); if(tt<9.){vec2 lp=abs(fract(cp/vec2(1.5,1.9))-.5); float on=step(lp.x,.13)*step(lp.y,.36); rc=lit?mix(vec3(.30,.29,.26),vec3(1.5,1.42,1.2),on):mix(vec3(.05),vec3(.10,.105,.11),on); rc*=exp(-tt*.16)*(1.-smoothstep(.1,.22,px))+.2;}}
-        else if(lit)rc=vec3(.26,.235,.19)*(.6+.4*a3);
-        room=rc; } else if(lit)room=vec3(.3,.28,.22)*.5;
+      if(!isSp&&bl<.999&&px<.22){ float cy=hi.y+.28-c2.y; vec3 rc=vec3(.05,.052,.055)*uDk;
+        if(sl.y>.03){float tt=cy/sl.y; vec2 cp=vec2(c2.x+cell.x*cw+sl.x*tt,tt); if(tt<9.){vec2 lp=abs(fract(cp/vec2(1.5,1.9))-.5); float on=step(lp.x,.13)*step(lp.y,.36); rc=lit?mix(vec3(.30,.29,.26),vec3(1.5,1.42,1.2),on)*lc:mix(vec3(.05),vec3(.10,.105,.11),on)*uDk; rc*=exp(-tt*.16)*(1.-smoothstep(.1,.22,px))+.2;}}
+        else if(lit)rc=vec3(.26,.235,.19)*(.6+.4*a3)*lc;
+        room=rc; } else if(lit)room=vec3(.3,.28,.22)*lc*mix(.5,.9,min(uWin*3.,1.));
       float slat=.93+.07*cos(c2.y*110.)*(1.-smoothstep(.004,.012,fw.y)); vec3 bc=mix(vec3(.66,.62,.54),vec3(.52,.55,.57),step(.5,a3))*slat*(.75+.3*a2);
-      room=mix(room,bc*RECIPROCAL_PI*(uSunC*nlr*rv*.75+amb*.75)+(lit?bc*.09:vec3(0.)),bl);
+      room=mix(room,bc*RECIPROCAL_PI*(uSunC*nlr*rv*.75+amb*.75)+(lit?bc*lc*(.09+.34*min(uWin*3.,1.)):vec3(0.)),bl);
       if(isSp)room=S6.rgb*.3*RECIPROCAL_PI*(uSunC*nlr*.6+amb);
       // reflection, every pane tilted a hair so the picture breaks up like real glass
       vec2 pane=floor(wc/bars); vec3 j=vec3(h1(hs+vec3(pane,3.1)),h1(hs+vec3(pane,9.7)),0.)-.5; vec3 Ng=normalize(N+T*j.x*.028+vec3(0.,1.,0.)*j.y*.028+T*sin(wc.x*2.1+a1*6.)*.0035);
@@ -266,13 +274,20 @@ void main(){
   #include <colorspace_fragment>
 }`;
 const SKYV=`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`;
-const SKYF=`varying vec3 vD;uniform vec3 uSun;uniform vec3 uHaze;uniform float uTime;uniform sampler2DArray tT;precision highp sampler2DArray;
+const SKYF=`varying vec3 vD;uniform vec3 uSunD;uniform vec3 uHaze;uniform vec3 uSkyZ;uniform vec3 uSkyM;uniform vec3 uCloud;uniform vec3 uGlowC;uniform vec3 uGlowH;uniform vec3 uSil;uniform vec3 uDisc;uniform float uStar;uniform float uNight;uniform float uWin;uniform float uDk;uniform float uBake;uniform float uTime;uniform sampler2DArray tT;precision highp sampler2DArray;
 #include <common>
-void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 z=vec3(.085,.215,.52),m=vec3(.27,.47,.76);vec3 c=mix(m,z,smoothstep(.05,.85,h));c=mix(uHaze,c,smoothstep(-.01,.30,h));
- float s=max(dot(d,uSun),0.);c+=vec3(1.,.86,.62)*(pow(s,6.)*.10+pow(s,60.)*.22+pow(s,1400.)*5.);
- if(d.y>.04){vec2 u=d.xz/(d.y+.16);vec4 a=texture(tT,vec3(u*vec2(.055,.10)+uTime*.0002,float(${'NOISE'}))),b=texture(tT,vec3(u*vec2(.21,.37)+.3,float(${'NOISE'})));float k=smoothstep(.50,.98,a.r*.72+b.g*.34)*smoothstep(.04,.3,d.y);c=mix(c,vec3(.86,.90,.95),k*.55);}
+void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(uSkyM,uSkyZ,smoothstep(.05,.85,h));c=mix(uHaze,c,smoothstep(-.01,.30,h));
+ // the band of evening colour lies along the horizon on the side of the sun
+ float az=max(dot(normalize(d.xz+1e-5),normalize(uSunD.xz+1e-5)),0.);c+=uGlowH*(pow(az,3.)*exp(-h*6.5)*.62+pow(az,14.)*exp(-h*13.)*.55);
+ float s=max(dot(d,uSunD),0.);c+=uDisc*(pow(s,6.)*.10+pow(s,60.)*.22+pow(s,1400.)*5.);
+ if(uStar>0.&&uBake<.5){ // stars turn with the hours; the moon stands opposite the sun
+  vec3 ax=vec3(0.,.508,-.861),e=normalize(cross(vec3(1.,0.,0.),ax)),f=vec3(1.,0.,0.);float a=atan(uSunD.x,uSunD.y);vec3 g=vec3(dot(d,f),dot(d,e),dot(d,ax));g.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*g.xy;
+  float st=0.;vec3 sc=vec3(0.);for(int k=0;k<2;k++){vec3 p=g*(k==0?46.:92.),i=floor(p),r=fract(sin(vec3(dot(i,vec3(127.1,311.7,74.7)),dot(i,vec3(269.5,183.3,246.1)),dot(i,vec3(113.5,271.9,124.6))))*43758.5453);vec3 o=p-i-.25-.5*r;float q=fract(r.x*17.3+r.y*5.1+r.z*3.7);float on=step(k==0?.86:.80,q),b=on*exp(-dot(o,o)*(k==0?260.:150.))*(k==0?1.5:.55)*(.55+.45*sin(uTime*(1.5+3.*r.y)+r.x*40.));sc+=b*mix(vec3(.75,.86,1.2),vec3(1.2,.95,.75),r.z);}
+  c+=sc*uStar*smoothstep(.02,.28,h);}
+ {vec3 M=-uSunD;float md=dot(d,M);if(md>.96){vec3 r=normalize(cross(vec3(0.,1.,0.),M)),u=cross(M,r);vec2 q=vec2(dot(d,r),dot(d,u))/.0180;float l=dot(q,q),disc=1.-smoothstep(.90,1.05,l);vec4 mt=texture(tT,vec3(q*.12+.37,float(${'NOISE'}))),m2=texture(tT,vec3(q*.41+.11,float(${'NOISE'})));float sea=smoothstep(.46,.62,mt.r*.75+m2.g*.25);vec3 mc=vec3(1.0,.97,.88)*(1.02-.42*sea+.16*(m2.b-.5))*(1.-.28*l);float v=smoothstep(.10,-.10,uSunD.y);c=mix(c,mc*1.05,disc*v);c+=vec3(.55,.62,.80)*(exp(-l*.10)*.16+exp(-l*.018)*.05)*v*(1.-disc);}}
+ if(d.y>.04){vec2 u=d.xz/(d.y+.16);vec4 a=texture(tT,vec3(u*vec2(.055,.10)+uTime*.0002,float(${'NOISE'}))),b=texture(tT,vec3(u*vec2(.21,.37)+.3,float(${'NOISE'})));float k=smoothstep(.50,.98,a.r*.72+b.g*.34)*smoothstep(.04,.3,d.y);c=mix(c,uCloud+uGlowC*pow(s,3.)*1.4,k*.55);}
  // far skyline, only a silhouette in the haze
- float an=atan(d.x,d.z)*95.;float i=floor(an);float r=fract(sin(i*12.9898)*43758.5453),r2=fract(sin(floor(an*.31)*78.233)*24634.6345);float top=.012+.045*r*r+.06*r2*r2*step(.35,r);c=mix(c,mix(uHaze,vec3(.36,.46,.58),.34),smoothstep(top+.0008,top-.0008,d.y)*step(-.02,d.y));
+ float an=atan(d.x,d.z)*95.;float i=floor(an);float r=fract(sin(i*12.9898)*43758.5453),r2=fract(sin(floor(an*.31)*78.233)*24634.6345);float top=.012+.045*r*r+.06*r2*r2*step(.35,r);float in_=smoothstep(top+.0008,top-.0008,d.y)*step(-.02,d.y);vec3 sk=mix(uHaze,uSil,.34);if(uWin>0.){vec2 w=vec2(an*11.,d.y*620.),wi=floor(w),wf=fract(w);float on=step(1.-uWin*.75,fract(sin(dot(wi,vec2(12.9898,78.233))+r*9.)*43758.5453))*step(.22,wf.x)*step(.25,wf.y);sk+=vec3(.42,.31,.17)*on*(.35+.65*r2);}c=mix(c,sk,in_);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -281,7 +296,7 @@ const STEAMV=`attribute vec4 aA;attribute vec4 aB;varying vec2 vUv;varying float
 void main(){float t=fract(uTime*aB.y+aB.z);vec3 p=aA.xyz;float h=aB.x;p.y+=h*t;float dr=t*t;p.x+=(.22*sin(aB.z*40.+uTime*.6+t*3.)+.35)*h*dr*.55;p.z+=(.2*cos(aB.z*57.+uTime*.5+t*2.4)-.18)*h*dr*.55;
  float s=aA.w*(.35+1.5*t);vA=smoothstep(0.,.12,t)*(1.-t)*(1.-t)*aB.w*step(aB.z,uDense);vec4 v=viewMatrix*vec4(p,1.);float r=aB.z*6.28+t*1.2;vec2 q=mat2(cos(r),-sin(r),sin(r),cos(r))*position.xy;v.xy+=q*s;vUv=position.xy+.5;vL=clamp((p.y+.2)*.8,0.,1.);gl_Position=projectionMatrix*v;
  vA*=smoothstep(.25,1.1,-v.z);if(-v.z>70.||vA<=0.)gl_Position=vec4(2.,2.,2.,1.);}`;
-const STEAMF=`precision highp sampler2DArray;uniform sampler2DArray tA;uniform vec4 uR;uniform float uP;varying vec2 vUv;varying float vA;varying float vL;void main(){float a=texture(tA,vec3(mix(uR.xy,uR.zw,vUv),uP)).a*vA;if(a<.004)discard;gl_FragColor=vec4(vec3(.80,.82,.84),a);
+const STEAMF=`precision highp sampler2DArray;uniform sampler2DArray tA;uniform vec4 uR;uniform float uP;uniform vec3 uStm;varying vec2 vUv;varying float vA;varying float vL;void main(){float a=texture(tA,vec3(mix(uR.xy,uR.zw,vUv),uP)).a*vA;if(a<.004)discard;gl_FragColor=vec4(vec3(.80,.82,.84)*uStm,a);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;

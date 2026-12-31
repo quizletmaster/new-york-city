@@ -21,19 +21,20 @@
 | 7. Cars | Drive a taxi at work. Buy a car from Vince on Bexley Avenue: five kinds, $180 to $900 |
 | 8. Home | Furnish the den under the falls. Rent an apartment on Stone Row from Theo for $300. Sleep to feel rested |
 | 9. Mini-games | Basketball at Linden Courts, bowling at Spare Time Lanes, three machines at Comet Arcade, fishing in the Maple Green pond. Each has a prize for the den, except fishing, where you keep the fish |
+| 11a. Day and night | A clock under your money. The sun moves, then lamps, neon and windows light up. One game hour lasts a minute by day and 40 seconds at night. Fewer people walk about late, sellers doze off, and the night patrol wears cap lamps. People see less in the dark, unless you stand under a lamp. Work pays 25% more at night, and one fish only bites then. Sleep until 7 in the morning or 7 in the evening |
 
 ## Could come next
 
 | Step | Idea |
 |---|---|
 | 10. A mystery | Something odd about the waterfall, to look into whenever you like |
-| 11. A changing city | Day and night, rain and snow, parades, new neighbourhoods |
+| 11b. The rest of a changing city | Rain and snow, parades, new neighbourhoods |
 
 Smaller ideas: more jobs (bakery, museum guard), more residents with their own errands, more room in the apartment.
 
 ## Limits to know about
 
 - Speed has not been measured on a real computer yet. Press P, then Speed readout, to see it.
-- The Smooth picture draws roughly 60 to 230 batches and 230,000 to 510,000 triangles, depending on the place. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks.
+- The Smooth picture draws roughly 60 to 230 batches and 230,000 to 580,000 triangles, depending on the place. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks.
 - Saved games stay in one browser on one device.
 - On phones, the four residents use the simpler body.

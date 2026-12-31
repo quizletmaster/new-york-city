@@ -6,7 +6,7 @@ const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 export const ui={$,open:null,last:{},
   set(k,el,val){if(this.last[k]!==val){this.last[k]=val;el(val)}},
   show(on){for(const s of['#hud','#menu','#mini'])$(s).hidden=!on},
-  hud(){this.set('cash',x=>$('#cash').textContent=x,money(Math.floor(G.cash*100)/100));this.set('food',x=>{$('#food i').style.width=x+'%';$('#food').classList.toggle('low',x<22)},Math.round(G.hunger));this.set('run',x=>{$('#runb i').style.width=x+'%';$('#runb').classList.toggle('low',x<20)},Math.round(G.stam*100));this.set('bag',x=>$('#bagn').textContent=x,G.food.length+'/'+G.bag)},
+  hud(){this.set('cash',x=>$('#cash').textContent=x,money(Math.floor(G.cash*100)/100));this.set('food',x=>{$('#food i').style.width=x+'%';$('#food').classList.toggle('low',x<22)},Math.round(G.hunger));this.set('run',x=>{$('#runb i').style.width=x+'%';$('#runb').classList.toggle('low',x<20)},Math.round(G.stam*100));this.set('bag',x=>$('#bagn').textContent=x,G.food.length+'/'+G.bag);G.clock&&G.clock.hud()},
   goal(t,s=''){s=tt(s);this.set('goal',()=>{$('#goal').hidden=!t;$('#goal').innerHTML=esc(t)+(s?`<small>${esc(s)}</small>`:'')},t+'|'+s)},
   law(t,hot){this.set('law',()=>{$('#law').hidden=!t;$('#law span').textContent=t||'';$('#law').classList.toggle('hot',!!hot)},t+'|'+hot)},
   act(t,small,key='E'){this.set('act',()=>{$('#act').hidden=!t;if(t){$('#act kbd').textContent=key;$('#act span').innerHTML=esc(t)+(small?` <small>${esc(small)}</small>`:'')}},(t||'')+'|'+(small||'')+key)},

@@ -198,7 +198,7 @@ async function buildArt(step,keep){
   const P=6,list=[...ART].sort((a,b)=>b.h-a.h),pages=[];let page=-1,x=0,y=0,rowH=AW;
   for(const a of list){if(x+a.w+P*2>AW){x=0;y+=rowH;rowH=a.h+P*2}if(page<0||y+a.h+P*2>AW){page++;pages.push([]);x=0;y=0;rowH=a.h+P*2}
     a.p=page;a.x=x+P;a.y=y+P;x+=a.w+P*2;pages[page].push(a);UVR[a.name]={l:PAGE0+page,u0:(a.x+.5)/AW,v0:(a.y+.5)/AW,u1:(a.x+a.w-.5)/AW,v1:(a.y+a.h-.5)/AW,r:a.w/a.h}}
-  const half=createCity.smallArt?1:0,DW=AW>>half,data=new Uint8Array(DW*DW*4*pages.length);if(keep)ART_CANVAS=[]; // phones get the pictures at half size: a quarter of the memory
+  ARTAVG=[];const half=createCity.smallArt?1:0,DW=AW>>half,data=new Uint8Array(DW*DW*4*pages.length);if(keep)ART_CANVAS=[]; // phones get the pictures at half size: a quarter of the memory
   for(let p=0;p<pages.length;p++){const c=document.createElement('canvas');c.width=c.height=AW;const g=c.getContext('2d',{willReadFrequently:true});
     for(const a of pages[p]){g.save();g.beginPath();g.rect(a.x,a.y,a.w,a.h);g.clip();g.translate(a.x,a.y);a.draw(g,a.w,a.h);g.restore()}
     await step();
@@ -206,5 +206,5 @@ async function buildArt(step,keep){
     // clear pixels take the colour of their neighbours so cut-out edges stay clean
     for(let pass=0;pass<3;pass++)for(let i=4;i<d.length-4;i+=4)if(d[i+3]===0&&!d[i]&&!d[i+1]&&!d[i+2]){const j=d[i-1]?i-4:d[i+7]?i+4:i>=AW*4&&d[i-AW*4+3]?i-AW*4:i+AW*4<d.length&&d[i+AW*4+3]?i+AW*4:-1;if(j>=0){d[i]=d[j];d[i+1]=d[j+1];d[i+2]=d[j+2]}}
     for(const a of pages[p]){for(let k=1;k<=P;k++){for(let X=a.x;X<a.x+a.w;X++){u[(a.y-k)*AW+X]=u[a.y*AW+X];u[(a.y+a.h-1+k)*AW+X]=u[(a.y+a.h-1)*AW+X]}}for(let Y=max(0,a.y-P);Y<min(AW,a.y+a.h+P);Y++)for(let k=1;k<=P;k++){u[Y*AW+a.x-k]=u[Y*AW+a.x];u[Y*AW+a.x+a.w-1+k]=u[Y*AW+a.x+a.w-1]}}
-    if(half){const o0=p*DW*DW*4;for(let Y=0;Y<DW;Y++)for(let X=0;X<DW;X++){const i=(Y*2*AW+X*2)*4,j=i+AW*4,o=o0+(Y*DW+X)*4;for(let k=0;k<4;k++)data[o+k]=(d[i+k]+d[i+4+k]+d[j+k]+d[j+4+k]+2)>>2}}else data.set(d,p*AW*AW*4);if(keep)ART_CANVAS.push(c);await step()}
+    pageMean(d);if(half){const o0=p*DW*DW*4;for(let Y=0;Y<DW;Y++)for(let X=0;X<DW;X++){const i=(Y*2*AW+X*2)*4,j=i+AW*4,o=o0+(Y*DW+X)*4;for(let k=0;k<4;k++)data[o+k]=(d[i+k]+d[i+4+k]+d[j+k]+d[j+4+k]+2)>>2}}else data.set(d,p*AW*AW*4);if(keep)ART_CANVAS.push(c);await step()}
   const t=new THREE.DataArrayTexture(data,DW,DW,pages.length);t.colorSpace=THREE.SRGBColorSpace;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}

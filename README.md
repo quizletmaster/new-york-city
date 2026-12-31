@@ -1,6 +1,6 @@
 # Croc About Town
 
-A free-roaming browser game. You are a crocodile who lives behind a waterfall in the middle of a New York style city. Sneak food, sell it to a pigeon, buy a trench coat, get a job, buy a car, make a home.
+A free-roaming browser game. You are a crocodile who lives behind a waterfall in the middle of a New York style city. Sneak food, sell it to a pigeon, buy a trench coat, get a job, buy a car, make a home. Day turns into night while you play.
 
 What is done and what could come next is in [GAME_PLAN.md](GAME_PLAN.md).
 
@@ -29,8 +29,8 @@ Handy endings for the address: `?quality=high` for the Sharp picture, `?res=1k`,
 
 | Folder | Contents |
 |---|---|
-| `src/` | The city, in parts: streets, buildings, waterfall, park, signs, light |
-| `game/` | The game: player, people, food, jobs, cars, rooms, mini-games, screens |
+| `src/` | The city, in parts: streets, buildings, waterfall, park, signs, light. `p8b_day.js` holds the sun, moon and street lamps |
+| `game/` | The game: player, people, food, jobs, cars, rooms, mini-games, screens. `clock.js` holds the time and what changes at night |
 | `data/` | Models, skin pictures and walks, ready to load |
 | `tools/croc/` | The scripts that sculpt, paint and rig the crocodile and cut its clothes |
 

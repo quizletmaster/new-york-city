@@ -14,7 +14,7 @@ export class Player{
   wear(n){this.ward.wear(n);G.outfit=n;if(n!=='none'&&!this.up&&this.st==='free')this.stand(true)}
   stand(on){if(this.st!=='free'&&on)return;this.up=on;if(on)this.tip=false}
   // how far people have to be to notice, 1 = plain sight
-  visible(){if(this.st==='bush'||this.st==='gone')return 0;if(this.st==='swim')return .22;let v=this.tip?.62:1;if(this.sp>3)v*=1.25;return v}
+  visible(){if(this.st==='bush'||this.st==='gone')return 0;if(this.st==='swim')return .22;let v=(this.tip?.62:1)*G.clock.lit(this.x,this.z);if(this.sp>3)v*=1.25;return v}
   disguise(){return this.up&&this.outfit!=='none'&&this.blow<=0&&this.sp<2.2?OUTFITS[this.outfit].hide:0}
   giveAway(s=4){this.blow=max(this.blow,s)}
   chomp(id){if(this.eat)return;const m=foodMesh(id,G.lit);m.scale.setScalar(1.15);(G.scene).add(m);this.eat={id,t:0,m}}

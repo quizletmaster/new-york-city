@@ -17,6 +17,7 @@ import {GameSound} from './sound.js';
 import * as MAPUI from './map.js';
 import {Shade} from './shade.js';
 import {setup as setupMore} from './more.js';
+import {Clock} from './clock.js';
 const $=ui.$,qs=new URLSearchParams(location.search);
 G.bus={l:{},on(e,f){(this.l[e]||(this.l[e]=[])).push(f)},emit(e,a){for(const f of this.l[e]||[])f(a)}};
 const renderer=G.renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.info.autoReset=false;
@@ -60,21 +61,21 @@ export function step(dt){G.time+=dt;const P=G.pl;if(TOUCH)tbs();if(!G.paused){if
     if(!G.room){G.people.update(dt);G.world.update(dt)}else G.room.update&&G.room.update(dt);
     if(!ui.open)G.hunger=max(0,G.hunger-dt*(P.sp>3?.13:.07));for(const f of G.ticks)f(dt);G.goals.update(dt);actions(dt)}
   if(G.camera)G.camera(dt,cam);else P.camera(dt,cam,true);
-  G.shade.update();if(!G.room){G.crowd.update(dt,cam,G.hi);G.people.carryGear();G.city.update(dt,cam,P)}G.snd.update(dt,P,P.up?P.sp:P.sp);ui.bubbles(dt,cam);ui.hud();if((mk+=dt)>.08){mk=0;if(!G.room)MAPUI.mini()}if((sv+=dt)>12){sv=0;if(!G.nosave)save()}}
+  G.shade.update();if(!G.room){G.crowd.update(dt,cam,G.hi);G.people.carryGear();G.clock.lights.update(cam);G.city.update(dt,cam,P)}G.snd.update(dt,P,P.up?P.sp:P.sp);ui.bubbles(dt,cam);ui.hud();if((mk+=dt)>.08){mk=0;if(!G.room)MAPUI.mini()}if((sv+=dt)>12){sv=0;if(!G.nosave)save()}}
 export function draw(){renderer.info.reset();renderer.render(G.room?G.room.scene:scene,cam)}
 function frame(now){requestAnimationFrame(frame);const dt=last?(now-last)/1000:0;last=now;if(dt<=0||dt>1.5)return;step(min(dt,.05));draw();fa+=dt;fn++;warm+=dt;if(fa>1){const f=fn/fa,i=renderer.info.render;if(!$('#fps').hidden)$('#fps').textContent=`${f.toFixed(0)} fps\n${i.calls} draw calls\n${(i.triangles/1000|0)}k triangles`;if(warm>6&&!document.hidden){slow=f<38?slow+1:0;if(slow>2){slow=0;if(st<3){st++;size()}else if(tier==='high')G.setTier('low')}}fa=fn=0}}
 (async()=>{size();const small=matchMedia('(pointer:coarse)').matches&&min(screen.width,screen.height)<900;createCity.smallArt=small;createCity.moreCars=['engine','taxi','sedan','hatch','suv','van'];const res=qs.get('res')||(small?'1k':tier==='high'?'4k':'2k'),D='./data/';
   const bar=(p,t)=>{$('#bar i').style.width=p*100+'%';if(t)$('#msg').textContent=t};
   G.lit=m=>cityLit(m,G.city);const early={};for(const f of['croc.bin',`croc_col${res}.webp`,`croc_nor${res}.webp`,`croc_orm${res}.webp`,'crowd_suit.bin','crowd_blazer.bin','crowd_hoodie.bin','crowd_office.bin'])fetch(D+(/bin$/.test(f)?f+'.txt':f)).catch(()=>{});
   const city=G.city=await createCity(scene,renderer,tier,(p,l)=>bar(p*.8,l==='Ready'?'Waking the crocodile':l));cam.near=.08;cam.far=city.recommended.far;city.liveShadows='always';
-  const croc=G.croc=await loadCroc(D,res,G.lit,min(renderer.capabilities.getMaxAnisotropy(),8));croc.detail(G.hi);scene.add(croc.group);bar(.86,'Calling the neighbours');
+  G.dayEnv=scene.environment;const croc=G.croc=await loadCroc(D,res,G.lit,min(renderer.capabilities.getMaxAnisotropy(),8));croc.detail(G.hi);scene.add(croc.group);bar(.86,'Calling the neighbours');
   const ward=await new Wardrobe(croc,G.lit).load(D);const crowd=G.crowd=new Crowd(scene,city,(m,c)=>cityLit(m,c));await Promise.all(['suit','blazer','office','hoodie'].map(n=>crowd.load(D,n,n,small?.5:1)));await Promise.all(['officer','vendor'].map(n=>crowd.load(D,n,'hoodie',small?.5:1)));bar(.93,'Hiding the snacks');
-  const had=load();G.had=had;G.pl=new Player(croc,ward);G.people=new People(crowd);G.world=new World;G.snd=new GameSound(createSound(city));if(store.get('wr.snd')==='off')G.snd.toggle(false);MAPUI.make();G.goals=new Goals;await setupMore();G.shade=new Shade(croc);bar(1,'Ready');
-  home();if(G.outfit&&G.own[G.outfit])G.pl.wear(G.outfit);G.pl.stand(false);for(let i=0;i<60&&G.people.walk.length<24;i++)G.people.spawn();
+  const had=load();G.had=had;G.clock=new Clock;G.clock.sync(true);G.pl=new Player(croc,ward);G.people=new People(crowd);G.world=new World;G.snd=new GameSound(createSound(city));if(store.get('wr.snd')==='off')G.snd.toggle(false);MAPUI.make();G.goals=new Goals;await setupMore();G.shade=new Shade(croc);bar(1,'Ready');
+  home();if(G.outfit&&G.own[G.outfit])G.pl.wear(G.outfit);G.pl.stand(false);for(let i=0;i<60&&G.people.walk.length<G.people.want;i++)G.people.spawn();
   // a new version reloads the page: keep the place you were standing (the rest is in the saved game)
   const hot=window.claude?.hot;if(hot){hot.snapshot(()=>{save();return G.room||G.mode!=='free'?{}:{x:G.pl.x,z:G.pl.z,d:G.pl.dir}});const d=await Promise.race([new Promise(r=>hot.ready?hot.ready(r):r(hot.data)),new Promise(r=>setTimeout(r,1500))]);if(d&&Number.isFinite(d.x)&&free(d.x,d.z,.4)){G.pl.put(d.x,d.z,d.d);city.update(.016,cam,G.pl)}}
   G.step=step;G.draw=draw;G.input=input;G.MAPUI=MAPUI;G.ui=ui;G.bagPanel=bag;window.G=G;step(.016);draw();
   const start=()=>{$('#load').classList.add('gone');ui.show(true);if(!matchMedia('(pointer:coarse)').matches)$('#keys').hidden=false;G.snd.wake();try{cv.focus({preventScroll:true})}catch(e){}G.started=true;G.goals.begin(had)};
-  $('#load').innerHTML=`<h1>Croc About Town</h1><p class="big">${had?'Welcome back. The den is as you left it.':'You are a crocodile. You live behind a waterfall in the middle of the city. You are hungry, broke, and very easy to notice.'}</p><button class="btn" id="go">${had?'Carry on':'Climb out of the drain'}</button>`;$('#go').onclick=start;$('#go').focus();window.start=start;
+  $('#load').innerHTML=`<h1>Croc About Town</h1><p class="big">${had?'Welcome back. The den is as you left it.':'You are a crocodile. You live behind a waterfall in the middle of the city. You are hungry, broke, and very easy to notice, at least by day.'}</p><button class="btn" id="go">${had?'Carry on':'Climb out of the drain'}</button>`;$('#go').onclick=start;$('#go').focus();window.start=start;
   addEventListener('pagehide',()=>{if(!G.nosave)save()});const wk=()=>G.snd.wake();addEventListener('pointerdown',wk);addEventListener('keydown',wk);
   if(!qs.get('manual'))requestAnimationFrame(frame);window.ready=true})().catch(e=>{console.error(e);$('#msg')&&($('#msg').textContent='Could not start: '+e.message)});
