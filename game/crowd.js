@@ -1,5 +1,6 @@
 // Many people at once: light versions of the four characters, drawn in batches. Their movements were written out beforehand and live in a small picture that the graphics card reads.
 import * as THREE from 'three';
+import {bytes} from './bytes.js';
 const {sin,cos,min,max,hypot,floor}=Math,V=THREE.Vector3,M4=THREE.Matrix4,half=THREE.DataUtils.fromHalfFloat,A={'near':14,'far':46};
 const HEADV=`attribute vec4 cSI;attribute vec4 cSW;attribute vec4 cF0;attribute vec4 cF1;attribute vec4 cC1;attribute vec4 cC2;attribute vec4 cC3;attribute vec4 cC4;uniform highp sampler2D tAnim;uniform vec2 uNk;varying vec3 vTint;varying float vP;
 vec4 cR0,cR1,cR2;
@@ -17,7 +18,7 @@ export class Crowd{
     const g=new THREE.PlaneGeometry(1.15,1.15);g.rotateX(-Math.PI/2);const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,3,32,32,31);q.addColorStop(0,'rgba(0,0,0,.62)');q.addColorStop(.5,'rgba(0,0,0,.28)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(0,0,64,64);
     this.blob=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,toneMapped:false}),80);this.blob.count=0;this.blob.frustumCulled=false;this.blob.renderOrder=3;scene.add(this.blob)}
   // name of the body, name of the picture
-  async load(dir,look,body=look,small=1){const base=this.looks[body]&&this.looks[body].data;const[J,buf,im]=await Promise.all([base?base.J:fetch(`${dir}crowd_${body}.json`).then(r=>r.json()),base?base.buf:fetch(`${dir}crowd_${body}.bin`).then(r=>r.arrayBuffer()),fetch(`${dir}crowd_${look}.webp`).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',...(small<1?{resizeWidth:1536*small|0,resizeHeight:1024*small|0,resizeQuality:'high'}:{})}))]);
+  async load(dir,look,body=look,small=1){const base=this.looks[body]&&this.looks[body].data;const[J,buf,im]=await Promise.all([base?base.J:fetch(`${dir}crowd_${body}.json`).then(r=>r.json()),base?base.buf:bytes(`${dir}crowd_${body}.bin`),fetch(`${dir}crowd_${look}.webp`).then(r=>r.blob()).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none',...(small<1?{resizeWidth:1536*small|0,resizeHeight:1024*small|0,resizeQuality:'high'}:{})}))]);
     const map=new THREE.Texture(im);map.flipY=false;map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.generateMipmaps=true;map.minFilter=THREE.LinearMipmapLinearFilter;map.needsUpdate=true;
     let D=base;if(!D){const h=new Uint16Array(buf,J.anim[0],J.anim[1]),W=J.nb*3,F=new Float32Array(h.length);for(let i=0;i<h.length;i++)F[i]=half(h[i]);const t=new THREE.DataTexture(h,W,J.nf,THREE.RGBAFormat,THREE.HalfFloatType);t.needsUpdate=true;
       const n=J.n,P=new Int16Array(buf,J.pos[0],J.pos[1]),p=new Float32Array(n*3),sw=new Uint8Array(buf,J.sw[0],J.sw[1]).slice(),si=new Uint8Array(buf,J.si[0],J.si[1]).slice(),hb=J.bones.map(b=>b==='head'?1:b==='neck_01'?.45:/^hair/.test(b)?.6:0);

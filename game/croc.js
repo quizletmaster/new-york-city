@@ -1,11 +1,12 @@
 // The crocodile: loads the sculpted model and moves it. Nothing here is a recorded animation: feet are planted on the real ground and the body follows.
 import * as THREE from 'three';
+import {bytes} from './bytes.js';
 const {sin,cos,abs,min,max,hypot,PI,exp,atan2,sqrt,floor}=Math,V=THREE.Vector3,Q=THREE.Quaternion,X=new V(1,0,0),Y=new V(0,1,0),Z=new V(0,0,1);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},damp=(a,b,k,dt)=>a+(b-a)*(1-exp(-k*dt)),wrap=a=>{a=(a+PI)%(2*PI);return a<0?a+PI:a-PI};
 const T={i16:Int16Array,u16:Uint16Array,i8:Int8Array,u8:Uint8Array};
 export async function bitmap(url,srgb,aniso=8){const im=await createImageBitmap(await(await fetch(url)).blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}),t=new THREE.Texture(im);t.flipY=false;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=aniso;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;return t}
 export async function loadCroc(dir,res='2k',lit=m=>m,aniso=8){
-  const[J,buf,col,nor,orm,eye]=await Promise.all([fetch(dir+'croc.json').then(r=>r.json()),fetch(dir+'croc.bin').then(r=>r.arrayBuffer()),bitmap(dir+`croc_col${res}.webp`,true,aniso),bitmap(dir+`croc_nor${res}.webp`,false,aniso),bitmap(dir+`croc_orm${res}.webp`,false,4),bitmap(dir+'croc_eye.webp',true,8)]);
+  const[J,buf,col,nor,orm,eye]=await Promise.all([fetch(dir+'croc.json').then(r=>r.json()),bytes(dir+'croc.bin'),bitmap(dir+`croc_col${res}.webp`,true,aniso),bitmap(dir+`croc_nor${res}.webp`,false,aniso),bitmap(dir+`croc_orm${res}.webp`,false,4),bitmap(dir+'croc_eye.webp',true,8)]);
   const geo=p=>{const g=new THREE.BufferGeometry,a=(k,n,norm)=>{const[o,l,t]=p[k];return new THREE.BufferAttribute(new T[t](buf,o,l),n,norm)};const q=a('pos',4),P=new Float32Array(p.n*3);for(let i=0;i<p.n;i++)for(let k=0;k<3;k++)P[i*3+k]=q.array[i*4+k]/32767*p.h+p.c[k];
     g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',a('nor',4,true));g.setAttribute('skinIndex',a('si',4));g.setAttribute('skinWeight',a('sw',4,true));if(p.uv)g.setAttribute('uv',a('uv',2,true));if(p.col)g.setAttribute('color',a('col',4,true));g.setIndex(a('idx',1));if(p.lod){g.lods=[g.index,...p.lod.map(([o,l,t])=>new THREE.BufferAttribute(new T[t](buf,o,l),1))]}g.boundingSphere=new THREE.Sphere(new V(0,.3,-.4),2.4);return g};
   const M={skin:lit(new THREE.MeshStandardMaterial({map:col,normalMap:nor,normalScale:new THREE.Vector2(1,1),roughnessMap:orm,aoMap:orm,aoMapIntensity:1,roughness:1,metalness:0,envMapIntensity:.9})),

@@ -6,7 +6,7 @@ What is done and what could come next is in [GAME_PLAN.md](GAME_PLAN.md).
 
 ## Run it
 
-The city is written in parts, which are joined into `city.js`:
+The city is written in parts, which are joined into `city.js`. The same script writes the model files as text, so that any host will serve them:
 
 ```bash
 ./build.sh
@@ -34,7 +34,7 @@ Handy endings for the address: `?quality=high` for the Sharp picture, `?res=1k`,
 | `data/` | Models, skin pictures and walks, ready to load |
 | `tools/croc/` | The scripts that sculpt, paint and rig the crocodile and cut its clothes |
 
-Three.js 0.170.0 comes from cdn.jsdelivr.net. The only build step is joining the city parts.
+Three.js 0.170.0 comes from cdn.jsdelivr.net. The only build step is `build.sh`.
 
 ## Thanks
 

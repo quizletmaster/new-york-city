@@ -1,5 +1,6 @@
 // The four residents you can talk to. Close by they are the full models with their own walk and idle, further off a light double stands in.
 import * as THREE from 'three';
+import {bytes} from './bytes.js';
 import {G,hypot,atan2,wrap,abs,PI,free,pick,money,save} from './ctx.js';
 import {ui} from './ui.js';
 import {loadCharacter} from './char.js';
@@ -20,9 +21,9 @@ export function setupFriends(){for(const f of FRIENDS){if(!free(f.x,f.z,.4))for(
       const want=atan2(P.x-f.x,P.z-f.z),near=d<7;if(f.ch){const on=d<18;if(f.ch.group.visible!==on){f.ch.group.visible=on;f.p.hide=on}if(on){const off=wrap(want-f.yaw);f.ch.wantYaw=near?wrap(f.yaw+Math.max(-1.1,Math.min(1.1,off))):f.yaw;f.ch.look=near?f.eye.set(P.x+Math.sin(P.dir)*.5*(1-P.croc.up),P.y+.45+.95*P.croc.up,P.z+Math.cos(P.dir)*.5*(1-P.croc.up)):null;f.ch.update(dt)}}else{f.n.wantHead=near?Math.max(-1.1,Math.min(1.1,wrap(want-f.yaw))):0;f.p.head+=(f.n.wantHead-f.p.head)*Math.min(1,dt*5)}
       if(d<9&&!f.hey){f.hey=1;ui.say(f.n,pick(HEY[f.id]),3)}if(d>30)f.hey=0}});
   G.acts.push({pri:5,find:()=>{const p=G.pl;if(p.st!=='free'||G.job)return null;for(const f of FRIENDS)if(hypot(p.x-f.x,p.z-f.z)<2.5)return{t:'Talk to '+f.name,f:()=>talk(f)};return null}})}
-async function full(f){const data={};await Promise.all(SET(f.look).map(async n=>{const r=await fetch(D+n);if(!r.ok)throw new Error(n);data[n]=/json$/.test(n)?await r.json():/bin$/.test(n)?new Uint8Array(await r.arrayBuffer()):await r.arrayBuffer()}));
+async function full(f){const data={};await Promise.all(SET(f.look).map(async n=>{if(/bin$/.test(n)){data[n]=new Uint8Array(await bytes(D+n));return}const r=await fetch(D+n);if(!r.ok)throw new Error(n);data[n]=/json$/.test(n)?await r.json():await r.arrayBuffer()}));
   const ch=await loadCharacter(f.look,data,G.renderer.capabilities.getMaxAnisotropy());const M=new Set;ch.group.traverse(m=>{if(m.material)M.add(m.material)});for(const m of M)G.lit(m);ch.place(f.x,f.z,f.yaw);ch.group.visible=false;f.eye=new V;G.scene.add(ch.group);for(let i=0;i<6;i++)ch.update(.03);try{await G.renderer.compileAsync(ch.group,G.cam,G.scene)}catch(e){}f.ch=ch}
-const HEY={theo:['Lovely street, isn’t it?','Top floor is still empty, you know.'],vince:['Psst. You drive?','Lowest prices on Bexley, my friend.'],nadia:['You look like someone who needs a job.','We are hiring. We are always hiring.'],jay:['Yo! Big fella! You got a shot?','Nice tail. Can you shoot?']};
+const HEY={theo:['Lovely street, isn’t it?','Second floor is still empty, you know.'],vince:['Psst. You drive?','Lowest prices on Bexley, my friend.'],nadia:['You look like someone who needs a job.','We are hiring. We are always hiring.'],jay:['Yo! Big fella! You got a shot?','Nice tail. Can you shoot?']};
 const meet=f=>{const k='met_'+f.id,first=!G.flags[k];G.flags[k]=1;return first};
 async function talk(f){const first=meet(f);G.people.calm();
   if(f.id==='nadia'){const lv=j=>G.level(j),t=first?'I find work for anybody with a uniform and a pulse. I don’t ask about the teeth. Three places are hiring: a hot dog cart, a cab company and Engine Company 46.':'Uniforms come from that pigeon off Market Street. The better you get, the better they pay.';
