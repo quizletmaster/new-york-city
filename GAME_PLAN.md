@@ -22,19 +22,20 @@
 | 8. Home | Furnish the den under the falls. Rent an apartment on Stone Row from Theo for $300. Sleep to feel rested |
 | 9. Mini-games | Basketball at Linden Courts, bowling at Spare Time Lanes, three machines at Comet Arcade, fishing in the Maple Green pond. Each has a prize for the den, except fishing, where you keep the fish |
 | 11a. Day and night | A clock under your money. The sun moves, then lamps, neon and windows light up. One game hour lasts a minute by day and 40 seconds at night. Fewer people walk about late, sellers doze off, and the night patrol wears cap lamps. People see less in the dark, unless you stand under a lamp. Work pays 25% more at night, and one fish only bites then. Sleep until 7 in the morning or 7 in the evening |
+| 11b. Rain and snow | It rains on the first afternoon and snows on the second day. After that every day has its own forecast. The menu can also hold the weather still. **Rain:** wet streets mirror the lights, umbrellas go up, picnics stay away. Your steps are hard to hear and people see less. **Snow:** it settles on streets, trees, cars and your back. Bare, you get cold and slow; warm clothes, hot food and a food cart's steam help. Your claws and tail leave tracks, and animal control follows them until you cross a street or swim. Cars slide and brake later, and work pays 20% more. Dolores sells an umbrella for $18, and you can build a snow crocodile in Maple Green |
 
 ## Could come next
 
 | Step | Idea |
 |---|---|
 | 10. A mystery | Something odd about the waterfall, to look into whenever you like |
-| 11b. The rest of a changing city | Rain and snow, parades, new neighbourhoods |
+| 11c. The rest of a changing city | Parades, new neighbourhoods |
 
 Smaller ideas: more jobs (bakery, museum guard), more residents with their own errands, more room in the apartment.
 
 ## Limits to know about
 
 - Speed has not been measured on a real computer yet. Press P, then Speed readout, to see it.
-- The Smooth picture draws roughly 60 to 230 batches and 230,000 to 580,000 triangles, depending on the place. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks.
+- The Smooth picture draws roughly 60 to 245 batches and 230,000 to 710,000 triangles, depending on the place and the weather. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks.
 - Saved games stay in one browser on one device.
 - On phones, the four residents use the simpler body.

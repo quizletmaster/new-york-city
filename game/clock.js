@@ -28,7 +28,7 @@ export class Clock{
     if(o<6.8&&h>=6.8)ui.toast(`Good morning. Day ${G.day}.`,true);if(G.room||ui.open||G.job||G.mini)return;
     this.tip('dusk',18.3,20.4,'The sun is going down. In the dark people notice you late, but street lamps give you away.');this.tip('patrol',20.6,23.4,'The night patrol is out, with lamps on their caps. Keep out of the beam.');this.tip('doze',23.5,4,'The sellers are nodding off. Tiptoe and they stay that way.')}
   tip(k,a,b,t){const F=G.flags.tips||(G.flags.tips={});if(F[k]||!within(G.hour,a,b))return;F[k]=1;ui.toast(t);save()}
-  hud(){ui.set('time',()=>{const e=ui.$('#time');e.querySelector('b').textContent=`Day ${G.day}, `;e.querySelector('i').textContent=oclock(G.hour);e.classList.toggle('moon',!within(G.hour,6.6,18.6))},G.day*300+floor(G.hour*12+1e-6))}
+  hud(){ui.set('time',()=>{const e=ui.$('#time');e.querySelector('b').textContent=`Day ${G.day}, `;e.querySelector('i').textContent=oclock(G.hour);e.classList.toggle('moon',!within(G.hour,6.6,18.6));for(const k of['rain','snow','cloud'])e.classList.toggle(k,!!G.wx&&G.wx.icon===k)},G.day*300+floor(G.hour*12+1e-6)+(G.wx?G.wx.icon:''))}
 }
 // ---------------------------------------------------------------- lamps on the caps of the patrol, and what a crocodile's eyes do in the dark
 const N=8;

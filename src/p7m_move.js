@@ -26,7 +26,7 @@ function makeTraffic(fleet,near){const cars=CARS.filter(c=>c.mv);if(!cars.length
   const settle=c=>{const a=posAt(c.path,c.s+c.hl*.55),ax=a[0],az=a[1],b=posAt(c.path,c.s-c.hl*.55),bx=b[0],bz=b[1];if(hypot(ax-bx,az-bz)<c.hl*2){c.x=(ax+bx)/2;c.z=(az+bz)/2;c.ry=Math.atan2(ax-bx,az-bz)}else{const q=posAt(c.path,c.s);c.x=q[0];c.z=q[1]}c.fx=sin(c.ry);c.fz=cos(c.ry);c.ex=c.fx*c.hl*.9;c.ez=c.fz*c.hl*.9;O.position.set(c.x,RY,c.z);O.rotation.set(0,c.ry,0);O.updateMatrix();c.m.copy(O.matrix);c.sphere.center.set(c.x,1,c.z)};
   for(const c of cars){c.sphere.radius=c.hl+.6;settle(c)}
   const green=(sig,k,b)=>sig[b+(k==='a'?2:5)]>.5,amber=(sig,k,b)=>sig[b+(k==='a'?1:4)]>.5;
-  const think=(c,dt,sig,f)=>{const p=c.path,s=c.s,V=c.v;let lim=p.V[floor(s)%p.n];if(c.type==='bus')lim=min(lim,7.4);const brake=d=>sqrt(2*3.1*max(0,d));
+  const think=(c,dt,sig,f)=>{const p=c.path,s=c.s,V=c.v;let lim=p.V[floor(s)%p.n]*(api.slow||1);if(c.type==='bus')lim=min(lim,7.4);const brake=d=>sqrt(2*3.1*max(0,d));
     for(const e of p.stops){const d=e.s-(s+c.hl);if(d<-.6||d>42)continue;if(e.k==='bus'){if(c.type!=='bus'||c.done===e)continue;lim=min(lim,brake(d-.2));if(d<.7&&V<.3){c.wait=(c.wait||0)+dt;if(c.wait>9){c.done=e;c.wait=0}}continue}if(e.k==='y'){let busy=false;for(const o of cars)if(o!==c){const dx=o.x-FALLS.x,dz=o.z-FALLS.z,r=hypot(dx,dz);if(r<37&&r>28&&dx<-2&&dz<6){busy=true;break}}if(busy&&d>-.2)lim=min(lim,brake(d-.3));continue}
       if(!green(sig,e.k,e.b)){if(amber(sig,e.k,e.b)&&V*V/(2*4.2)>d)continue;if(d>-.5)lim=min(lim,brake(d-.2))}}
     // cars and the visitor on the way ahead

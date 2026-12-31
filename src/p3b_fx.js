@@ -49,7 +49,7 @@ vec3 wash(vec3 p){vec2 q=p.xz-vec2(115.,-109.);float f=1.-smoothstep(24.,27.,len
 void main(){int kd=int(vMat.x+.5);vec3 N=normalize(vN),V=vW-cameraPosition;float vd=length(V);V/=vd;float t=uTime,p1=vMat.y/255.,p2=vMat.z/255.,foam=vCol.a;vec3 col;float a=1.;vec4 cn=canyon(vW,N);vec3 amb=cn.rgb;float sh=sunlit();
  if(kd==0||kd==4){vec2 p=vW.xz;float fade=exp(-vd*.012);
   vec2 g=(nz(p*.31+vec2(t*.021,t*.013)).rg-.5)+(nz(p*.53+vec2(-t*.027,t*.022)).gr-.5)+(nz(p*1.23+vec2(t*.05,-t*.043)).bg-.5)*.8;
-  float amp=(p1*.42+foam*.34)*mix(.30,1.,exp(-vd*.055));if(kd==0){vec2 c=p-vec2(115.,-109.);float r=length(c)+.001;g+=c/r*sin(r*5.2-t*5.)*.22*exp(-abs(r-14.5)*.35);}
+  float amp=(p1*.42+foam*.34)*mix(.30,1.,exp(-vd*.055));if(uWx.x>.01&&vd<30.&&uBake<.5)g+=(rings(p)+rings(p*.71+3.7))*uWx.x*1.5*exp(-vd*.07)/max(amp,.1)*.34;if(kd==0){vec2 c=p-vec2(115.,-109.);float r=length(c)+.001;g+=c/r*sin(r*5.2-t*5.)*.22*exp(-abs(r-14.5)*.35);}
   vec3 M=normalize(vec3(g.x*amp,1.,g.y*amp));float nv=clamp(-dot(M,V),.0,1.);vec3 R=reflect(V,M);R.y=abs(R.y);float F=.02+.98*pow(1.-nv,5.);
   float d=p2*3.;vec3 rf=refract(V,M,.75);vec2 q=p+rf.xz/max(-rf.y,.3)*d;float path=d/max(-rf.y,.3);
   vec3 bed;vec3 ab;if(kd==0){vec4 m=texture(tT,vec3(q*.62,float(MOSAIC)));bed=m.rgb*vCol.rgb;ab=exp(-path*vec3(.62,.16,.12));}else{vec4 m=texture(tT,vec3(q*.4,float(GRAVEL)));bed=m.rgb*vec3(.34,.36,.24)*vCol.rgb;ab=exp(-path*vec3(1.1,.62,.95));}

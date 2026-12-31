@@ -31,7 +31,7 @@ const HATS={ // built around the crown of the skull: y up, z towards the snout
 export class Wardrobe{
   constructor(croc,lit){Object.assign(this,{croc,lit,cur:'none',tex:{},hats:{},mesh:null})}
   async load(dir){const[J,b]=await Promise.all([fetch(dir+'coat.json').then(r=>r.json()),bytes(dir+'coat.bin')]),g=new THREE.BufferGeometry,F=(k,n)=>new THREE.BufferAttribute(new Float32Array(b,J[k][0],J[k][1]),n);g.setAttribute('position',F('pos',3));g.setAttribute('normal',F('nor',3));g.setAttribute('uv',F('uv',2));g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(b,J.si[0],J.si[1]),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(new Uint8Array(b,J.sw[0],J.sw[1]),4,true));g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,J.idx[0],J.idx[1]),1));
-    this.mat=this.lit(new THREE.MeshStandardMaterial({roughness:.88,metalness:0,side:THREE.DoubleSide,envMapIntensity:.5}));// the legs push the skirt out of their way, and some outfits close the front
+    this.mat=this.lit(new THREE.MeshStandardMaterial({roughness:.88,metalness:0,side:THREE.DoubleSide,envMapIntensity:.5}),{back:1});// the legs push the skirt out of their way, and some outfits close the front
     this.legs={value:[...Array(4)].map(()=>new THREE.Vector4)};this.ends={value:[...Array(4)].map(()=>new THREE.Vector3)};this.close={value:0};
     const skirt=(s,normal)=>{s.uniforms.uA=this.legs;s.uniforms.uB=this.ends;s.uniforms.uCl=this.close;s.vertexShader='uniform vec4 uA[4];uniform vec3 uB[4];uniform float uCl;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 ${normal?'':'vec3 objectNormal=normal;'}if(uCl>.5&&abs(uv.x-.5)<.0004&&uv.y>.45&&uv.y<.71)transformed.x=0.;`).replace('#include <skinning_vertex>',`#include <skinning_vertex>

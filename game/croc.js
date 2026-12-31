@@ -9,8 +9,8 @@ export async function loadCroc(dir,res='2k',lit=m=>m,aniso=8){
   const[J,buf,col,nor,orm,eye]=await Promise.all([fetch(dir+'croc.json').then(r=>r.json()),bytes(dir+'croc.bin'),bitmap(dir+`croc_col${res}.webp`,true,aniso),bitmap(dir+`croc_nor${res}.webp`,false,aniso),bitmap(dir+`croc_orm${res}.webp`,false,4),bitmap(dir+'croc_eye.webp',true,8)]);
   const geo=p=>{const g=new THREE.BufferGeometry,a=(k,n,norm)=>{const[o,l,t]=p[k];return new THREE.BufferAttribute(new T[t](buf,o,l),n,norm)};const q=a('pos',4),P=new Float32Array(p.n*3);for(let i=0;i<p.n;i++)for(let k=0;k<3;k++)P[i*3+k]=q.array[i*4+k]/32767*p.h+p.c[k];
     g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',a('nor',4,true));g.setAttribute('skinIndex',a('si',4));g.setAttribute('skinWeight',a('sw',4,true));if(p.uv)g.setAttribute('uv',a('uv',2,true));if(p.col)g.setAttribute('color',a('col',4,true));g.setIndex(a('idx',1));if(p.lod){g.lods=[g.index,...p.lod.map(([o,l,t])=>new THREE.BufferAttribute(new T[t](buf,o,l),1))]}g.boundingSphere=new THREE.Sphere(new V(0,.3,-.4),2.4);return g};
-  const M={skin:lit(new THREE.MeshStandardMaterial({map:col,normalMap:nor,normalScale:new THREE.Vector2(1,1),roughnessMap:orm,aoMap:orm,aoMapIntensity:1,roughness:1,metalness:0,envMapIntensity:.9})),
-    hard:lit(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:0,side:THREE.DoubleSide})),eyes:lit(new THREE.MeshStandardMaterial({map:eye,roughness:.05,metalness:0,envMapIntensity:1.5}))};
+  const M={skin:lit(new THREE.MeshStandardMaterial({map:col,normalMap:nor,normalScale:new THREE.Vector2(1,1),roughnessMap:orm,aoMap:orm,aoMapIntensity:1,roughness:1,metalness:0,envMapIntensity:.9}),{back:1}),
+    hard:lit(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.32,metalness:0,side:THREE.DoubleSide}),{back:1}),eyes:lit(new THREE.MeshStandardMaterial({map:eye,roughness:.05,metalness:0,envMapIntensity:1.5}),{wx:[0,0]})};
   return new Croc(J,Object.fromEntries(Object.entries(J.parts).map(([k,p])=>[k,geo(p)])),M)}
 const _a=new V,_b=new V,_c=new V,_d=new V,_e=new V,_q=new Q,_r=new Q,_m=new THREE.Matrix4,_n=new THREE.Matrix4;
 const frame=(dir,hin,out)=>{_a.copy(dir).normalize();_b.copy(hin).addScaledVector(_a,-hin.dot(_a)).normalize();_c.crossVectors(_a,_b);return out.makeBasis(_a,_b,_c)};
@@ -59,7 +59,7 @@ export class Croc{
     // --- tail: a wave from the hips, and it swings wide in turns
     const drag=-clamp(this.turn,-2.6,2.6);for(let i=0;i<10;i++){const q=this.tail[i],k=i/9,tgt=drag*.055*(1+k*.6)*(yq*.8+.2)+(yq*amp*(.045+.05*k)*(1-ga*.6)+uE*amp*.05)*sin(W-1.1-i*.62)+(1-amp)*(.018+.02*k)*sin(this.t*.55-i*.4);q.v+=((tgt-q.y)*(80-40*k)-q.v*(11-4*k))*dt;q.y+=q.v*dt;
       // standing: the tail comes down from the hips and lies on the ground behind
-      const upx=[.50,.42,.24,.12,.03,-.02,-.03,-.02,-.01,0][i]*uE,dn=yq*((i<3?-.030:.012)*(1-lo)+(i<2?.03:0)*lo-this.pitch*(i<3?.28:0)+ga*(i<3?-.05*sin(W):.02*sin(W)));sy('t'+i,upx+dn,q.y)}
+      const upx=[.50,.42,.24,.12,.03,-.02,-.03,-.02,-.01,0][i]*uE,dn=yq*((i<3?-.030:.012)*(1-lo)+(i<2?.03:0)*lo-this.pitch*(i<3?.28:0)+ga*(i<3?-.05*sin(W):.02*sin(W))+(this.sag||0)*(1-lo)*(1-ga)*[-.040,-.052,-.052,-.038,-.008,.026,.050,.050,.034,.02][i]);sy('t'+i,upx+dn,q.y)}
     this.group.updateMatrixWorld(true);
     // --- legs reach for their feet
     for(const l of this.legs){const U_=b[l.n+'Up'+l.s],Lo=b[l.n+'Lo'+l.s],F=b[l.n+'Ft'+l.s],To=b[l.n+'To'+l.s];

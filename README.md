@@ -1,6 +1,6 @@
 # Croc About Town
 
-A free-roaming browser game. You are a crocodile who lives behind a waterfall in the middle of a New York style city. Sneak food, sell it to a pigeon, buy a trench coat, get a job, buy a car, make a home. Day turns into night while you play.
+A free-roaming browser game. You are a crocodile who lives behind a waterfall in the middle of a New York style city. Sneak food, sell it to a pigeon, buy a trench coat, get a job, buy a car, make a home. Day turns into night while you play, and it rains and snows.
 
 What is done and what could come next is in [GAME_PLAN.md](GAME_PLAN.md).
 
@@ -23,14 +23,14 @@ python3 -m http.server 8000
 | `index.html` | The game |
 | `city-test.html` | The city on its own, with set views and no people |
 
-Handy endings for the address: `?quality=high` for the Sharp picture, `?res=1k`, `2k` or `4k` for the size of the crocodile's skin pictures.
+Handy endings for the address: `?quality=high` for the Sharp picture, `?res=1k`, `2k` or `4k` for the size of the crocodile's skin pictures, `?weather=clear`, `rain` or `snow` to hold the weather still.
 
 ## What is where
 
 | Folder | Contents |
 |---|---|
-| `src/` | The city, in parts: streets, buildings, waterfall, park, signs, light. `p8b_day.js` holds the sun, moon and street lamps |
-| `game/` | The game: player, people, food, jobs, cars, rooms, mini-games, screens. `clock.js` holds the time and what changes at night |
+| `src/` | The city, in parts: streets, buildings, waterfall, park, signs, light. `p8b_day.js` holds the sun, moon and street lamps, `p8c_weather.js` the rain, snow, puddles and tracks |
+| `game/` | The game: player, people, food, jobs, cars, rooms, mini-games, screens. `clock.js` holds the time and what changes at night, `weather.js` the forecast and what rain and snow do |
 | `data/` | Models, skin pictures and walks, ready to load |
 | `tools/croc/` | The scripts that sculpt, paint and rig the crocodile and cut its clothes |
 

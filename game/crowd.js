@@ -3,10 +3,17 @@ import * as THREE from 'three';
 import {bytes} from './bytes.js';
 const {sin,cos,min,max,hypot,floor}=Math,V=THREE.Vector3,M4=THREE.Matrix4,half=THREE.DataUtils.fromHalfFloat,A={'near':14,'far':46};
 const HEADV=`attribute vec4 cSI;attribute vec4 cSW;attribute vec4 cF0;attribute vec4 cF1;attribute vec4 cC1;attribute vec4 cC2;attribute vec4 cC3;attribute vec4 cC4;uniform highp sampler2D tAnim;uniform vec2 uNk;varying vec3 vTint;varying float vP;
-vec4 cR0,cR1,cR2;
-void cPose(float a,float b,float f,float w){int A=int(a+.5),B=int(b+.5);for(int k=0;k<3;k++){float g=cSW[k]*w;if(g<=0.)continue;int c=int(cSI[k]+.5)*3;
+uniform vec4 uArm;vec4 cR0,cR1,cR2;int cSel=0;
+bool cArm(int k){float b=cSI[k];return b>uArm.y-.5&&b<uArm.z+.5;}
+void cPose(float a,float b,float f,float w){int A=int(a+.5),B=int(b+.5);for(int k=0;k<3;k++){float g=cSW[k]*w;if(g<=0.||(cSel>0&&cArm(k)!=(cSel>1)))continue;int c=int(cSI[k]+.5)*3;
 cR0+=g*mix(texelFetch(tAnim,ivec2(c,A),0),texelFetch(tAnim,ivec2(c,B),0),f);cR1+=g*mix(texelFetch(tAnim,ivec2(c+1,A),0),texelFetch(tAnim,ivec2(c+1,B),0),f);cR2+=g*mix(texelFetch(tAnim,ivec2(c+2,A),0),texelFetch(tAnim,ivec2(c+2,B),0),f);}}
-void cDo(){cR0=cR1=cR2=vec4(0.);float m=cF1.w;cPose(cF0.x,cF0.y,cF0.z,1.-m);if(m>.001)cPose(cF1.x,cF1.y,cF1.z,m);}
+void cAll(){cR0=cR1=cR2=vec4(0.);float m=cF1.w;cPose(cF0.x,cF0.y,cF0.z,1.-m);if(m>.001)cPose(cF1.x,cF1.y,cF1.z,m);}
+vec4 cBone(int c){float m=cF1.w;ivec4 l=ivec4(vec4(cF0.xy,cF1.xy)+.5);vec4 r=mix(texelFetch(tAnim,ivec2(c,l.x),0),texelFetch(tAnim,ivec2(c,l.y),0),cF0.z);return m>.001?mix(r,mix(texelFetch(tAnim,ivec2(c,l.z),0),texelFetch(tAnim,ivec2(c,l.w),0),cF1.z),m):r;}
+void cDo(){float u=cC4.w,wa=0.;if(u>.2&&abs(cSI[0]-uArm.w)<.5){cR0=cR1=cR2=vec4(0.);return;}if(u>.001)for(int k=0;k<3;k++)if(cArm(k))wa+=cSW[k];if(wa<=0.){cAll();return;}
+ // an umbrella: take the arm from one still picture, hang it on the shoulder as it moves now
+ cSel=1;cAll();vec4 n0=cR0,n1=cR1,n2=cR2;cSel=2;cAll();vec4 a0=cR0,a1=cR1,a2=cR2;cR0=cR1=cR2=vec4(0.);cPose(uArm.x,uArm.x,0.,1.);int s=int(uArm.y+.5)*3-3,f=int(uArm.x+.5);vec4 k0=cBone(s),k1=cBone(s+1),k2=cBone(s+2),r0=texelFetch(tAnim,ivec2(s,f),0),r1=texelFetch(tAnim,ivec2(s+1,f),0),r2=texelFetch(tAnim,ivec2(s+2,f),0);
+ vec3 t=vec3(cR0.w-wa*r0.w,cR1.w-wa*r1.w,cR2.w-wa*r2.w);mat3 R=mat3(r0.xyz,r1.xyz,r2.xyz);vec3 m0=k0.xyz*R,m1=k1.xyz*R,m2=k2.xyz*R;mat3 P=mat3(cR0.xyz,cR1.xyz,cR2.xyz);
+ cR0=n0+mix(a0,vec4(P*m0,dot(m0,t)+wa*k0.w),u);cR1=n1+mix(a1,vec4(P*m1,dot(m1,t)+wa*k1.w),u);cR2=n2+mix(a2,vec4(P*m2,dot(m2,t)+wa*k2.w),u);}
 vec3 cTurn(vec3 p,vec3 o){float a=cF0.w*cSW.w;float s=sin(a),c=cos(a);p-=o;return vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+o;}
 `;
 const inject=(s,U,depth)=>{Object.assign(s.uniforms,U);s.vertexShader=HEADV+s.vertexShader;
@@ -24,11 +31,12 @@ export class Crowd{
       const n=J.n,P=new Int16Array(buf,J.pos[0],J.pos[1]),p=new Float32Array(n*3),sw=new Uint8Array(buf,J.sw[0],J.sw[1]).slice(),si=new Uint8Array(buf,J.si[0],J.si[1]).slice(),hb=J.bones.map(b=>b==='head'?1:b==='neck_01'?.45:/^hair/.test(b)?.6:0);
       for(let i=0;i<n;i++){for(let k=0;k<3;k++)p[i*3+k]=P[i*4+k]/32767*2.2;let w=0;for(let k=0;k<3;k++)w+=hb[si[i*4+k]]*sw[i*4+k];sw[i*4+3]=Math.round(w);si[i*4+3]=P[i*4+3]}
       D={J,buf,F,anim:t,attr:{position:new THREE.BufferAttribute(p,3),normal:new THREE.BufferAttribute(new Int8Array(buf,J.nor[0],J.nor[1]),4,true),uv:new THREE.BufferAttribute(new Uint16Array(buf,J.uv[0],J.uv[1]),2,true),cSI:new THREE.BufferAttribute(si,4),cSW:new THREE.BufferAttribute(sw,4,true)},near:new THREE.BufferAttribute(new Uint16Array(buf,J.near[0],J.near[1]),1),far:new THREE.BufferAttribute(new Uint16Array(buf,J.far[0],J.far[1]),1),ix:Object.fromEntries(J.bones.map((b,i)=>[b,i]))}}
-    const U={tAnim:{value:D.anim},uNk:{value:new THREE.Vector2(J.neck[1],J.neck[2])}},R=J.ref;
+    if(!D.arm){if(look==='office')D.stow=D.ix.prop;D.arm=this.pose(D)} // her tablet goes into the bag when the umbrella goes up
+    const U={uArm:{value:D.arm},tAnim:{value:D.anim},uNk:{value:new THREE.Vector2(J.neck[1],J.neck[2])}},R=J.ref;
     const mat=near=>{const m=new THREE[near?'MeshStandardMaterial':'MeshLambertMaterial']({map,alphaTest:.45,side:near?THREE.DoubleSide:THREE.FrontSide,...(near?{roughness:.85,metalness:0,envMapIntensity:.55}:{})});m.onBeforeCompile=s=>{inject(s,U,false);
         s.fragmentShader='varying vec3 vTint;varying vec3 vHair;varying float vP;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
 {float l=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));if(vP>.5&&vP<2.5)diffuseColor.rgb=${look!==body?'diffuseColor.rgb;else if(false)diffuseColor.rgb=':''}vTint*clamp(l/(vP<1.5?${R[0].toFixed(5)}:${Math.max(R[1],.012).toFixed(5)}),0.,1.9);else if(vP>2.5&&vP<3.5)diffuseColor.rgb*=mix(vHair,vTint,smoothstep(.03,.085,l));else if(vP>3.5)diffuseColor.rgb*=vTint;}`).replace('#include <roughnessmap_fragment>','float roughnessFactor=vP>3.5?.55:vP>2.5?.62:vP<.5?.5:.9;')};
-      m.customProgramCacheKey=()=>'crowd'+look+near;return this.lit(m,this.city)};
+      m.customProgramCacheKey=()=>'crowd'+look+near;m.userData.wx={value:new THREE.Vector2(.30,.42)};return this.lit(m,this.city)};
     const L={name:look,data:D,lod:[],map};for(const[k,near]of[['near',true],['far',false]]){const g=new THREE.InstancedBufferGeometry;for(const a in D.attr)g.setAttribute(a,D.attr[a]);g.setIndex(D[k]);const n=A[k],I={};for(const a of['cF0','cF1'])g.setAttribute(a,I[a]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage));for(const a of['cC1','cC2','cC3','cC4'])g.setAttribute(a,I[a]=new THREE.InstancedBufferAttribute(new Float32Array(n*4),4).setUsage(THREE.DynamicDrawUsage));
       const m=new THREE.InstancedMesh(g,mat(near),n);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=near;m.receiveShadow=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(near){const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map,alphaTest:.45,side:THREE.DoubleSide});d.onBeforeCompile=s=>inject(s,U,true);d.customProgramCacheKey=()=>'crowdD';m.customDepthMaterial=d}this.scene.add(m);L.lod.push({m,I,n:0,cap:n,tris:D[k].count/3})}
     this.looks[look]=L;return L}
@@ -37,8 +45,10 @@ export class Crowd{
   play(p,n,o={}){if(p.clip===n&&!o.again)return;const C=this.looks[p.look].data.J.clips;if(!C[n])return;p.was=p.clip;p.wt=p.t;p.mix=0;p.t=o.t??(C[n].once?0:C[n].dist&&C[p.clip].dist?p.t:Math.random());p.clip=n;p.fade=o.fade||4.5}
   done(p){const c=this.looks[p.look].data.J.clips[p.clip];return c.once&&p.t>=1}
   frames(p,c,t,o){const n=c.n;if(c.once){const f=min(t,.999)*(n-1);o[0]=c.at+floor(f);o[1]=min(o[0]+1,c.at+n-1);o[2]=f-floor(f)}else{const f=(t%1)*n,i=floor(f);o[0]=c.at+i;o[1]=c.at+(i+1)%n;o[2]=f-i}return o}
+  // the moment in all the movements when the right hand is held up in front of the shoulder, as for an umbrella
+  pose(D){const J=D.J,W=J.nb*12,F=D.F,H=J.hand.r,h=D.ix.hand_r,e=D.ix.lowerarm_r,o=[1e9,0];for(const n of['hail','eat','shout','work','scared']){const c=J.clips[n];if(!c)continue;for(let i=0;i<c.n;i++){const b=(c.at+i)*W+h*12,p=[0,4,8].map(r=>F[b+r]*H[0]+F[b+r+1]*H[1]+F[b+r+2]*H[2]+F[b+r+3]),q=(p[0]+.17)**2+(p[1]-1.20)**2+(p[2]-.31)**2;if(q<o[0]){o[0]=q;o[1]=c.at+i;o[2]=n;o[3]=p}}}D.armInfo=o;return new THREE.Vector4(o[1],D.ix.upperarm_r,h,D.stow??-9)}
   // where a bone is right now, as a matrix in the world (for hats, nets and things in hands)
-  bone(p,name,out){const D=this.looks[p.look].data,J=D.J,b=D.ix[name],W=J.nb*12,o=[0,0,0],e=out.elements,acc=new Float64Array(12);const add=(clip,t,w)=>{this.frames(p,J.clips[clip],t,o);for(let k=0;k<12;k++)acc[k]+=w*(D.F[o[0]*W+b*12+k]*(1-o[2])+D.F[o[1]*W+b*12+k]*o[2])};add(p.clip,p.t,p.was?p.mix:1);if(p.was&&p.mix<1)add(p.was,p.wt,1-p.mix);
+  bone(p,name,out){const D=this.looks[p.look].data,J=D.J,b=D.ix[name],W=J.nb*12,o=[0,0,0],e=out.elements,acc=new Float64Array(12);const add=(clip,t,w)=>{this.frames(p,J.clips[clip],t,o);for(let k=0;k<12;k++)acc[k]+=w*(D.F[o[0]*W+b*12+k]*(1-o[2])+D.F[o[1]*W+b*12+k]*o[2])};add(p.clip,p.t,p.was?p.mix:1);if(p.was&&p.mix<1)add(p.was,p.wt,1-p.mix);if(p.um>0&&b>=D.arm.y&&b<=D.arm.z){const s=(D.arm.y-1)*12,f=D.arm.x*W,k=new Float64Array(12),k0=acc.slice();const ad=(clip,t,w)=>{this.frames(p,J.clips[clip],t,o);for(let i=0;i<12;i++)k[i]+=w*(D.F[o[0]*W+s+i]*(1-o[2])+D.F[o[1]*W+s+i]*o[2])};ad(p.clip,p.t,p.was?p.mix:1);if(p.was&&p.mix<1)ad(p.was,p.wt,1-p.mix);const r=i=>D.F[f+s+i],a=i=>D.F[f+b*12+i];for(let i=0;i<3;i++)for(let j=0;j<4;j++){let v=j===3?k[i*4+3]:0;for(let q=0;q<3;q++){const m=k[i*4]*r(q*4)+k[i*4+1]*r(q*4+1)+k[i*4+2]*r(q*4+2);v+=m*(j===3?a(q*4+3)-r(q*4+3):a(q*4+j))}acc[i*4+j]=k0[i*4+j]*(1-p.um)+v*p.um}}
     e[0]=acc[0];e[4]=acc[1];e[8]=acc[2];e[12]=acc[3];e[1]=acc[4];e[5]=acc[5];e[9]=acc[6];e[13]=acc[7];e[2]=acc[8];e[6]=acc[9];e[10]=acc[10];e[14]=acc[11];e[3]=e[7]=e[11]=0;e[15]=1;
     if(name==='head'&&p.head){const n=J.neck;out.premultiply(_t.makeTranslation(0,-n[1],-n[2])).premultiply(_t.makeRotationY(p.head)).premultiply(_t.makeTranslation(0,n[1],n[2]))}return out.premultiply(p.m)}
   update(dt,cam,hi){const P=this.people,p0=cam.position,NR=hi?22:15,FR=hi?95:70;this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));this.tris=0;let nb=0;
@@ -46,7 +56,7 @@ export class Crowd{
       _e.set(0,p.yaw,0);p.m.compose(_p.set(p.x,p.y,p.z),_q.setFromEuler(_e),_s.setScalar(p.sc));p.d=hypot(p.x-p0.x,p.z-p0.z);this.sph.center.set(p.x,p.y+.95,p.z);p.vis=!p.hide&&p.d<FR&&this.fr.intersectsSphere(this.sph)&&(p.d<10||!this.city.hiddenAt(p.x,p.z));p.cast=!p.hide&&p.d<16}
     for(const k in this.looks)for(const l of this.looks[k].lod)l.n=0;
     P.sort((a,b)=>a.d-b.d);for(const p of P){if(!p.vis&&!p.cast)continue;const L=this.looks[p.look];let l=L.lod[p.d<NR?0:1];if(l.n>=l.cap)l=L.lod[1];if(l.n>=l.cap)continue;const i=l.n++,I=l.I,C=L.data.J.clips;l.m.setMatrixAt(i,p.m);
-      this.frames(p,C[p.clip],p.t,_f);const a=I.cF0.array,b=I.cF1.array,j=i*4;if(p.was){b[j]=_f[0];b[j+1]=_f[1];b[j+2]=_f[2];b[j+3]=p.mix;this.frames(p,C[p.was],p.wt,_f)}else b[j+3]=0;a[j]=_f[0];a[j+1]=_f[1];a[j+2]=_f[2];a[j+3]=p.head;p.col.forEach((c,k)=>{const q=I['cC'+(k+1)].array;q[j]=c.r;q[j+1]=c.g;q[j+2]=c.b});this.tris+=l.tris;
+      this.frames(p,C[p.clip],p.t,_f);const a=I.cF0.array,b=I.cF1.array,j=i*4;if(p.was){b[j]=_f[0];b[j+1]=_f[1];b[j+2]=_f[2];b[j+3]=p.mix;this.frames(p,C[p.was],p.wt,_f)}else b[j+3]=0;a[j]=_f[0];a[j+1]=_f[1];a[j+2]=_f[2];a[j+3]=p.head;p.col.forEach((c,k)=>{const q=I['cC'+(k+1)].array;q[j]=c.r;q[j+1]=c.g;q[j+2]=c.b;if(k===3)q[j+3]=p.um||0});this.tris+=l.tris;
       if(nb<80){const q=p.d>9?1:.8;_m.makeScale(q,1,q);_m.setPosition(p.x,p.y+.012,p.z);this.blob.setMatrixAt(nb++,_m)}}
     for(const k in this.looks)for(const l of this.looks[k].lod){l.m.count=l.n;l.m.visible=l.n>0;if(l.n){l.m.instanceMatrix.needsUpdate=true;for(const a in l.I)l.I[a].needsUpdate=true}}this.blob.count=nb;this.blob.visible=nb>0;if(nb)this.blob.instanceMatrix.needsUpdate=true}
 }

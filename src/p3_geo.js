@@ -73,7 +73,7 @@ class Geo{
 }
 
 // ================================================================ shaders
-const SUN_DIR=new THREE.Vector3(.55,1.05,.62).normalize(),SUN_COLOR='#fff4e6',SUN_POWER=2.35,HAZE=new THREE.Color('#b9cbdc'),VX={x:-115,z:-311,w:460,d:426},GX={x:115,z:-98,s:452}; // boxes covered by the light volume and by the ground shading
+const SUN_DIR=new THREE.Vector3(.55,1.05,.62).normalize(),SUN_COLOR='#fff4e6',SUN_POWER=2.35,HAZE=new THREE.Color('#b9cbdc'),VX={x:-115,z:-311,w:460,d:426},GX={x:115,z:-98,s:452},WX={x:-104,z:-300,w:438,d:404,tk:40}; // boxes covered by the light volume, by the ground shading, and by the map of what lies under a roof (tk: metres of ground that remember tracks)
 const NV={ny:12,k:3.46}; // the volume of lamp light: twelve layers, thin near the ground, up to 40 m
 const VERT=`
 precision highp sampler2DArray;
@@ -82,6 +82,9 @@ varying vec2 vUv; varying vec4 vCol; flat varying vec4 vMat; varying vec3 vW; va
 uniform mat4 uSM;
 #ifdef WAVE
 uniform float uTime;
+#endif
+#ifdef BANK
+uniform vec4 uWx;
 #endif
 #ifdef USE_SHADOWMAP
  #if NUM_DIR_LIGHT_SHADOWS > 0
@@ -98,6 +101,10 @@ void main(){
   #endif
   #ifdef WAVE
    float k=aMat.w/90.,a=uTime*4.1+p.y*.6+p.x*.35; float q=sin(a-k*6.2)*.24*k+sin(a*1.7-k*9.)*.07*k; p.x+=.5*q; p.z+=.88*q; p.y+=-.16*k*k+sin(a*.6-k*3.)*.05*k; n=normalize(n+vec3(.5,0.,.88)*0.+vec3(cos(a-k*6.2)*.55,0.,-cos(a-k*6.2)*.3)); vMat.w=0.;
+  #endif
+  #ifdef BANK
+   // snow thrown up along the curbs: grows with the depth of the snow, lumpy
+   float hb=aMat.w/90.,hn=.76+.16*sin(p.x*1.31+p.z*.9)+.14*sin(p.x*.57-p.z*1.43+1.)+.07*sin(p.x*2.3+p.z*2.7+2.); p.y+=hb*.50*uWx.w*hn-.07*(1.-smoothstep(.04,.16,uWx.w)); vMat.w=0.;
   #endif
   vec4 w=modelMatrix*p; vW=w.xyz; vN=normalize(mat3(modelMatrix)*n);
   vSC=(uSM*vec4(vW+vN*.07,1.)).xyz*.5+.5;
@@ -117,6 +124,8 @@ uniform sampler2DArray tT; uniform sampler2DArray tA; uniform sampler2DShadow tS
 uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uHaze; uniform float uFog; uniform float uSig[28]; uniform float uBake; uniform float uTime;
 // day and night: the older shadow that fades out, daylight, night sky, lamp light and where it comes from
 uniform sampler2DShadow tS0; uniform mat4 uSM0; uniform float uSF; uniform vec3 uDay; uniform vec3 uSkyA; uniform float uNight; uniform sampler3D tN; uniform sampler3D tO; uniform vec3 uGlowC; uniform vec3 uSunD; uniform float uWin; uniform float uInn; uniform float uDk;
+// weather: x rain, y falling snow, z how wet things are, w how deep the snow lies (1 = about 18 cm); map of roofs, tracks, middle of the tracks, lightning
+uniform vec4 uWx; uniform sampler2D tC; uniform sampler2D tK; uniform vec4 uKc; uniform float uFl;
 varying vec2 vUv; varying vec4 vCol; flat varying vec4 vMat; varying vec3 vW; varying vec3 vN; varying vec3 vSC;
 #ifdef USE_SHADOWMAP
  #if NUM_DIR_LIGHT_SHADOWS > 0
@@ -142,7 +151,17 @@ float sunlit(){
 // light of the street canyon: colour = sky plus sunshine bounced off walls, a = how much sky is visible
 // light of lamps, signs and shop windows: how much there is and from which side it comes
 vec3 lamps(vec3 p,vec3 n){p+=n*.55;vec3 q=vec3((p.x-(${VX.x}.))/${VX.w}.,log2(1.+max(p.y,0.)*.25)/${NV.k},(p.z-(${VX.z}.))/${VX.d}.);vec3 c=texture(tN,q).rgb;if(c.r+c.g<.0015)return vec3(0.);vec3 d=texture(tO,q).xyz*2.-1.;return c*1.35*(max(dot(n,d),0.)+max(1.-length(d),0.)*.25+.05);}
-vec4 canyon(vec3 p,vec3 n){vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;return c;}
+vec4 canyon(vec3 p,vec3 n){vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;} // snow throws light back up
+// how much open sky lies straight above: 0 under a roof or an awning. Small things next to a wall count as open when any side of them is
+float openSky(vec3 p,vec3 n,float any){vec2 b=vec2(1./${WX.w}.,1./${WX.d}.),u=(p.xz+n.xz*.22-vec2(${WX.x}.,${WX.z}.))*b;if(u.x<.001||u.y<.001||u.x>.999||u.y>.999)return 1.;
+ vec2 e=vec2(.23,.09)*b.x,f=vec2(-.09,.23)*b.y;vec4 s=vec4(texture2D(tC,u+e).r,texture2D(tC,u-e).r,texture2D(tC,u+vec2(-e.y,f.y)).r,texture2D(tC,u+vec2(e.y,-f.y)).r)-4.;s=1.-smoothstep(vec4(.10),vec4(.26),s-p.y);return mix(dot(s,vec4(.25)),max(max(s.x,s.y),max(s.z,s.w)),any);}
+float leaves(vec3 p){vec2 u=(p.xz-vec2(${WX.x}.,${WX.z}.))/vec2(${WX.w}.,${WX.d}.);vec2 t=textureLod(tC,u,0.).rg;return smoothstep(1.2,2.,t.g-4.-p.y)*step(t.r-4.,p.y+.5);}
+float track(vec2 p){vec2 d=abs(p-uKc.xy);float f=1.-smoothstep(16.5,19.,max(d.x,d.y));return f<=0.?0.:f*texture2D(tK,p*uKc.z).r;}
+// the roadway: x distance to the lines where wheels run, y distance to the curb
+vec2 lanes(vec2 p){float ax=abs(p.x-115.*clamp(floor(p.x/115.+.5),0.,2.)),az=min(abs(p.y),min(abs(p.y+109.),abs(p.y+207.))),r=length(p-vec2(115.,-109.)),d=9.,e=9.;bool A=ax<9.2,S=az<5.2;
+ if(r<36.2&&r>25.8){d=abs(abs(r-33.4)-.78);if(!A&&!S)e=min(36.-r,r-26.);}else{if(A)d=min(abs(abs(ax-1.6)-.78),abs(abs(ax-4.9)-.78));if(S)d=min(d,abs(az-.78));e=A&&S?9.:A?9.-ax:S?5.-az:9.;}return vec2(d,e);}
+// rings that raindrops draw on standing water
+vec2 rings(vec2 p){vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i);vec2 q=p*(3.3+f*1.1)+f*17.3,c=floor(q);vec3 h=fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(419.2,371.9))))*43758.5453);float t=uTime*(1.25+f*.2)+h.z*7.,k=floor(t);t-=k;h.xy=fract(h.xy+k*vec2(.618,.382));vec2 d=q-c-.32-.36*h.xy;float r=length(d),w=r-t*.30;g+=d/(r+.001)*sin(w*60.)*smoothstep(.055,.0,abs(w))*(1.-t)*(1.-t);}return g;}
 vec3 mirror(vec3 R,float rough){vec3 k=vec3(.45,.225,.45);vec3 c=textureLod(tE,R*46.+clamp(vW-uP0,-60.,60.)*k,rough*7.).rgb;if(uMix>0.)c=mix(c,textureLod(tE2,R*46.+clamp(vW-uP1,-60.,60.)*k,rough*7.).rgb,uMix);return min(c,vec3(1.25));}
 vec3 haze(vec3 c){vec3 d=vW-cameraPosition;float l=length(d);float f=1.-exp(-pow(l*uFog,1.25));float s=max(dot(d/l,uSunD),0.);return mix(c,uHaze+uGlowC*s*s*s,f*(1.-.35*clamp(vW.y/260.,0.,1.)));}
 `;
@@ -168,11 +187,64 @@ void main(){
   #ifdef OVER
     a=(lay<${PAGE0}.?1.:t.a)*vCol.a; ao=1.; if(a<.004)discard;
   #endif
-  float g=vMat.y/255.*(lay<${PAGE0}.?t.a:1.), metal=mix(vMat.z/255.,0.,decal), nl=max(dot(N,uSun),0.), sh=nl>0.?sunlit():0.;
+  float g=vMat.y/255.*(lay<${PAGE0}.?t.a:1.), metal=mix(vMat.z/255.,0.,decal);
+  // ---- weather: cov how much snow covers this spot, wet how wet it is, pd standing water
+  float cov=0.,wet=0.,pd=0.,melt=0.; vec2 rg=vec2(0.); vec4 w2=vec4(.5); bool flat_=false;
+  #ifndef GLASS
+  if(uWx.z+uWx.w>.002&&vMat.w<127.5){
+    float up=smoothstep(.36,.74,N.y),op,s=0.; vec2 wp=vW.xz+vW.y*vec2(.37,.61),ln=vec2(9.); vec4 w1=texture(tT,vec3(wp*.19,float(${'NOISE'}))); w2=texture(tT,vec3(wp*1.43,float(${'NOISE'})));
+    #if defined(GROUND)||defined(OVER)
+      flat_=N.y>.5&&vW.y<.05&&vW.y>-.5;
+      if(flat_&&vW.y<-.02)ln=lanes(vW.xz);
+    #endif
+    #ifdef BANK
+      op=1.; up=1.;
+    #else
+      op=openSky(vW,N,flat_?0.:up);
+      #ifdef CUT
+        // leaves and grass: the outermost ones carry the snow, whichever way they point
+        {vec2 lu=(vW.xz-vec2(${WX.x}.,${WX.z}.))/vec2(${WX.w}.,${WX.d}.);float lt=textureLod(tC,lu,0.).g-4.-vW.y; if(vMat.y>8.)lt=9.;up=max(up*.55,smoothstep(.62,.06,lt+(w2.g-.5)*1.5+(vW.y<1.2&&vW.y>.3?.10:0.))*.94); if(vW.y<.6)up=max(up,smoothstep(uWx.w*.20+.05,uWx.w*.20,vW.y)); N=normalize(mix(N,vec3(0.,1.,0.),up*.6*smoothstep(0.,.3,uWx.w)));}
+      #endif
+    #endif
+    if(uWx.w>.002&&up*op>0.){
+      s=uWx.w*op*up; float tk=0.,wl=0.,dirt=0.; vec2 tg=vec2(0.);
+      if(flat_){
+        s*=1.-.42*leaves(vW); if(ln.x<8.9||ln.y<8.9){wl=1.-smoothstep(.14,.52,ln.x+(w1.g-.5)*.34); s*=.74*(1.-.93*wl)*(1.-.5*smoothstep(1.4,.4,ln.x)); dirt=.30+.55*(1.-smoothstep(.2,1.5,ln.x));}
+        if(uKc.w>0.&&vd<30.){tk=track(vW.xz); if(vd<14.){float o=.035;tg=vec2(track(vW.xz+vec2(o,0.))-tk,track(vW.xz+vec2(0.,o))-tk);} s*=1.-.86*tk*(1.-.93*smoothstep(.10,.36,uWx.w));}
+      }
+      float wn=w1.r*.55+w2.g*.45,th=wn*.24; cov=smoothstep(th,th+.05+.03*smoothstep(8.,40.,vd),s);
+      #ifdef BANK
+        cov=smoothstep(.05,.09,uWx.w); dirt=vCol.r*(.35+.65*smoothstep(.45,.75,w1.b))*.75; if(cov<.02)discard;
+      #endif
+      dirt=clamp(dirt*(.55+.9*w1.g)*(1.-.75*uWx.y),0.,.9);
+      vec3 sc=mix(vec3(.885,.892,.905)*(.90+.10*w1.r+.10*(w2.b-.5)),vec3(.36,.335,.31)*(.7+.6*w2.g),dirt)*(1.-.24*tk)*mix(vec3(1.),vec3(.88,.95,1.05),tk);
+      #ifdef CUT
+        sc*=.60+.85*dot(t.rgb,vec3(.333));
+      #endif
+      alb=mix(alb,sc,cov); metal*=1.-cov; g=mix(g,.10,cov);
+      float nr2=exp(-vd*.05); vec3 B=N+vec3((w2.r-.5)*.34*nr2+(w1.g-.5)*.22,0.,(w2.g-.5)*.34*nr2+(w1.b-.5)*.22); B.xz+=tg*2.1; N=normalize(mix(N,B,cov*(.5+.5*up)));
+      float eg=dot(tg,vec2(.55,.83)); ao=mix(ao,max(ao,.5)*clamp(1.-.42*tk+eg*1.2-.35*length(tg),.25,1.25),cov); ao*=1.-.30*cov*(1.-cov)*4.*(1.-tk);
+      melt=max(uWx.z,.35*smoothstep(.0,.2,uWx.w)*(ln.x<8.9?1.:0.));
+    }
+    wet=max(uWx.z,melt)*op*(1.-cov)*mix(.62,1.,up);
+    if(wet>.004){
+      #if defined(GROUND)||defined(OVER)
+      if(flat_){
+        float gt=1.-smoothstep(.0,.85,ln.y),pn=texture(tT,vec3(vW.xz*.057+.31,float(${'NOISE'}))).g*.60+w1.r*.40+gt*.24+.03*(1.-smoothstep(.0,.3,ln.x)); float pt=mix(.86,.60,clamp(uWx.z*1.05+melt*.25,0.,1.)); pd=smoothstep(pt,pt+.045,pn)*smoothstep(.12,.5,wet)*smoothstep(.55,.95,op);
+        alb*=mix(1.,.62,wet)*(1.-.30*pd); g*=1.-wet;
+        if(uWx.x>.01&&vd<26.&&uBake<.5)rg=rings(vW.xz)*op*min(uWx.x*1.4,1.)*exp(-vd*.10);
+      }else
+      #endif
+      {alb*=1.-.26*wet; g=max(g,(.42+.16*up)*wet*(1.-.4*metal));}
+    }
+  }
+  #endif
+  float nl=max(dot(N,uSun),0.), sh=nl>0.?sunlit():0.;
   vec4 cn=canyon(vW,N); vec3 amb=cn.rgb*(.86+.2*N.y);
   #if defined(GROUND)||defined(OVER)
     if(vW.y<.02&&N.y>.5)ao*=texture2D(tG,(vW.xz-vec2(${GX.x}.,${GX.z}.))/${GX.s}.+.5).r;
   #endif
+  amb*=1.-cov*.50*(1.-N.y); // on snow the light from above shows every slope
   #ifndef GROUND
     if(abs(N.y)<.5)ao*=mix(.66,1.,smoothstep(-.15,1.1,vW.y));
   #endif
@@ -186,12 +258,26 @@ void main(){
     vec3 env=w>=127.5?amb*.35:mirror(R,1.-g)*mix(.45,1.,clamp(cn.a*2.2,0.,1.));
     vec3 H=normalize(uSun-V); float e=exp2(2.+g*9.); col+=F*(env*ao+uSunC*sh*nl*pow(max(dot(N,H),0.),e)*(e+2.)*.06);
   }
+  #if defined(GROUND)||defined(OVER)
+  // wet ground is a dark mirror: a rough film that smears lights into long streaks, and clear pictures in the puddles
+  if(flat_&&wet>.01){
+    vec3 Nw=normalize(vec3(rg.x*(.30+.55*pd)+(w2.r-.5)*.13*(1.-pd),1.,rg.y*(.30+.55*pd)+(w2.g-.5)*.13*(1.-pd))); float fr=.022+.978*pow(1.-clamp(-dot(Nw,V),0.,1.),5.); vec3 R=reflect(V,Nw); R.y=abs(R.y);
+    vec3 sm=mirror(normalize(R+vec3(0.,.08,0.)),.30)*.42+mirror(normalize(R+vec3(0.,.42,0.)),.42)*.33+mirror(normalize(R*vec3(1.,.4,1.)),.34)*.25, ev=mix(sm,mirror(R,.04),pd);
+    if(uNight>0.){vec3 q=vec3((vW.x-(${VX.x}.))/${VX.w}.,log2(1.55)/${NV.k},(vW.z-(${VX.z}.))/${VX.d}.),d=texture(tO,q).xyz*2.-1.;ev+=texture(tN,q).rgb*uNight*pow(max(dot(R,normalize(d+1e-4)),0.),mix(7.,40.,pd))*mix(.55,1.3,pd);}
+    ev+=uSunC*sh*pow(max(dot(R,uSun),0.),mix(36.,900.,pd))*mix(.10,5.,pd);
+    col=mix(col,ev*mix(.5,1.,clamp(cn.a*2.2,0.,1.))*mix(.55,1.,ao),clamp(fr*mix(.70,1.,pd)+.012+.02*pd,0.,1.)*wet);
+  }
+  if(cov>.3&&vd<13.&&uBake<.5){vec2 c=floor(vW.xz*110.);float h=fract(sin(dot(c,vec2(12.98,78.23)))*43758.5),k=fract(h*91.7+dot(V,vec3(3.1,1.7,2.3))*1.6);col+=step(.986,h)*smoothstep(.80,1.,k)*(uSunC*sh*nl*.55+amb*.32)*(1.-vd/13.)*cov;} // glitter
+  #endif
   #ifdef GLASS
     vec3 G=N; if(dot(G,V)>0.)G=-G; vec3 R=reflect(V,G); float f=.055+.945*pow(1.-abs(dot(G,V)),5.); vec4 sm=texture(tT,vec3(vUv*.35,float(${'NOISE'})));
     float glint=pow(max(dot(R,uSun),0.),1800.)*sunlit()*2.55*uSunC.g; a=clamp(f*1.15+.05+.05*sm.g*nl*sh,0.,1.);
     col=(mirror(R,.03)*f*1.15+vec3(.035,.045,.045)*amb*.5+(.02+.05*sm.g)*nl*sh*uSunC*.3+glint)/a;
   #endif
-  col+=em;
+  #ifdef OVER
+   a*=1.-cov*step(.5,N.y);
+  #endif
+  col+=em*(1.-.9*cov);
   gl_FragColor=vec4(haze(col),a);
   #ifdef CUT
     gl_FragColor.a=clamp(cut,0.,1.);
@@ -217,6 +303,7 @@ void main(){
   vec3 wall=wt.rgb*S3.rgb*tintW*(.86+.2*n1.r+.1*n1.g); float ch=S0.x;
   float ax=(cw-S0.y)*.5,bx=ax+S0.y,ay=S0.w,by=ay+S0.z; float cu=0.,cv=0.;
   if(cw>0.){cu=pulse(p.x,cw,ax,bx,fw.x);cv=pulse(p.y,ch,ay,by,fw.y);}
+  if(uWx.z>.01){float rn=texture(tT,vec3(p.x*.23+seed,p.y*.011,float(${'NOISE'}))).g*.7+n1.r*.4;wall*=1.-uWx.z*(.16+.24*smoothstep(.35,.75,rn));}
   float ground=mix(.7,1.,smoothstep(0.,1.5,vW.y));
   vec2 cell=vec2(floor(p.x/cw),floor(p.y/ch)), f=p-cell*vec2(cw,ch);
   // bands between windows: 1 metal panel under each window, 2 dark glass band
@@ -267,6 +354,7 @@ void main(){
     float jm=clamp(min(ed.x,ed.y)/max(max(fw.x,fw.y),1e-3)+.5,0.,1.);
     if(jm<1.&&dep>.02){ vec3 jn=ed.x<ed.y?T*-sign(sl.x):vec3(0.,-sign(sl.y),0.); vec3 jc=mix(wall,wall*.8+.05,.5); float jl=max(dot(jn,uSun),0.)*sh;
       vec3 js=jc*RECIPROCAL_PI*(uSunC*jl*.8+amb*(jn.y<-.5?.5:jn.y>.5?.95:.68)); win=mix(js,win,jm); }
+    if(uWx.w>.02&&S2.z<1.5&&!isSp&&cw>0.){float sn=texture(tT,vec3(p.x*.41+seed,p.y*.3,float(${'NOISE'}))).g,sh_=ay+uWx.w*(.07+.15*sn)*min(1.,dep*9.);float k=clamp((sh_-f.y)/max(fw.y,.004)+.5,0.,1.)*cu*step(ay-.02,f.y)*step(2.4,vW.y);win=mix(win,vec3(.885,.892,.905)*RECIPROCAL_PI*(uSunC*max(nlr,.0)*.8+amb*1.12),k);}
     col=mix(col,win,cov);
   }
   gl_FragColor=vec4(haze(col),1.);
@@ -274,7 +362,7 @@ void main(){
   #include <colorspace_fragment>
 }`;
 const SKYV=`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`;
-const SKYF=`varying vec3 vD;uniform vec3 uSunD;uniform vec3 uHaze;uniform vec3 uSkyZ;uniform vec3 uSkyM;uniform vec3 uCloud;uniform vec3 uGlowC;uniform vec3 uGlowH;uniform vec3 uSil;uniform vec3 uDisc;uniform float uStar;uniform float uNight;uniform float uWin;uniform float uDk;uniform float uBake;uniform float uTime;uniform sampler2DArray tT;precision highp sampler2DArray;
+const SKYF=`varying vec3 vD;uniform vec3 uSunD;uniform vec3 uHaze;uniform vec3 uSkyZ;uniform vec3 uSkyM;uniform vec3 uCloud;uniform vec3 uGlowC;uniform vec3 uGlowH;uniform vec3 uSil;uniform vec3 uDisc;uniform float uStar;uniform float uNight;uniform float uWin;uniform float uDk;uniform float uBake;uniform float uTime;uniform float uOv;uniform float uFl;uniform vec3 uGrey;uniform sampler2DArray tT;precision highp sampler2DArray;
 #include <common>
 void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(uSkyM,uSkyZ,smoothstep(.05,.85,h));c=mix(uHaze,c,smoothstep(-.01,.30,h));
  // the band of evening colour lies along the horizon on the side of the sun
@@ -283,9 +371,11 @@ void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(uSkyM,uSkyZ,smoo
  if(uStar>0.&&uBake<.5){ // stars turn with the hours; the moon stands opposite the sun
   vec3 ax=vec3(0.,.508,-.861),e=normalize(cross(vec3(1.,0.,0.),ax)),f=vec3(1.,0.,0.);float a=atan(uSunD.x,uSunD.y);vec3 g=vec3(dot(d,f),dot(d,e),dot(d,ax));g.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*g.xy;
   float st=0.;vec3 sc=vec3(0.);for(int k=0;k<2;k++){vec3 p=g*(k==0?46.:92.),i=floor(p),r=fract(sin(vec3(dot(i,vec3(127.1,311.7,74.7)),dot(i,vec3(269.5,183.3,246.1)),dot(i,vec3(113.5,271.9,124.6))))*43758.5453);vec3 o=p-i-.25-.5*r;float q=fract(r.x*17.3+r.y*5.1+r.z*3.7);float on=step(k==0?.86:.80,q),b=on*exp(-dot(o,o)*(k==0?260.:150.))*(k==0?1.5:.55)*(.55+.45*sin(uTime*(1.5+3.*r.y)+r.x*40.));sc+=b*mix(vec3(.75,.86,1.2),vec3(1.2,.95,.75),r.z);}
-  c+=sc*uStar*smoothstep(.02,.28,h);}
- {vec3 M=-uSunD;float md=dot(d,M);if(md>.96){vec3 r=normalize(cross(vec3(0.,1.,0.),M)),u=cross(M,r);vec2 q=vec2(dot(d,r),dot(d,u))/.0180;float l=dot(q,q),disc=1.-smoothstep(.90,1.05,l);vec4 mt=texture(tT,vec3(q*.12+.37,float(${'NOISE'}))),m2=texture(tT,vec3(q*.41+.11,float(${'NOISE'})));float sea=smoothstep(.46,.62,mt.r*.75+m2.g*.25);vec3 mc=vec3(1.0,.97,.88)*(1.02-.42*sea+.16*(m2.b-.5))*(1.-.28*l);float v=smoothstep(.10,-.10,uSunD.y);c=mix(c,mc*1.05,disc*v);c+=vec3(.55,.62,.80)*(exp(-l*.10)*.16+exp(-l*.018)*.05)*v*(1.-disc);}}
- if(d.y>.04){vec2 u=d.xz/(d.y+.16);vec4 a=texture(tT,vec3(u*vec2(.055,.10)+uTime*.0002,float(${'NOISE'}))),b=texture(tT,vec3(u*vec2(.21,.37)+.3,float(${'NOISE'})));float k=smoothstep(.50,.98,a.r*.72+b.g*.34)*smoothstep(.04,.3,d.y);c=mix(c,uCloud+uGlowC*pow(s,3.)*1.4,k*.55);}
+  c+=sc*uStar*(1.-uOv)*smoothstep(.02,.28,h);}
+ {vec3 M=-uSunD;float md=dot(d,M);if(md>.96){vec3 r=normalize(cross(vec3(0.,1.,0.),M)),u=cross(M,r);vec2 q=vec2(dot(d,r),dot(d,u))/.0180;float l=dot(q,q),disc=1.-smoothstep(.90,1.05,l);vec4 mt=texture(tT,vec3(q*.12+.37,float(${'NOISE'}))),m2=texture(tT,vec3(q*.41+.11,float(${'NOISE'})));float sea=smoothstep(.46,.62,mt.r*.75+m2.g*.25);vec3 mc=vec3(1.0,.97,.88)*(1.02-.42*sea+.16*(m2.b-.5))*(1.-.28*l);float v=smoothstep(.10,-.10,uSunD.y)*(1.-smoothstep(.0,.75,uOv));c=mix(c,mc*1.05,disc*v);c+=vec3(.55,.62,.80)*(exp(-l*.10)*.16+exp(-l*.018)*.05)*v*(1.-disc);}}
+ if(d.y>.04){vec2 u=d.xz/(d.y+.16);vec4 a=texture(tT,vec3(u*vec2(.055,.10)+uTime*.0002,float(${'NOISE'}))),b=texture(tT,vec3(u*vec2(.21,.37)+.3,float(${'NOISE'})));float k=smoothstep(.50,.98,a.r*.72+b.g*.34)*smoothstep(.04,.3,d.y);c=mix(c,uCloud+uGlowC*pow(s,3.)*1.4,k*.55);
+  // a closed ceiling of cloud, darker and lighter in slow folds
+  if(uOv>0.){vec2 q=u*.105+uTime*vec2(.00055,.0003);vec4 e=texture(tT,vec3(q,float(${'NOISE'}))),f=texture(tT,vec3(q*2.7+e.rg*.12+uTime*.0004,float(${'NOISE'}))),g=texture(tT,vec3(q*7.3+f.rg*.08,float(${'NOISE'})));float m=e.r*.52+f.g*.33+g.g*.15;vec3 z=uGrey*mix(.80,1.14,smoothstep(.28,.74,m))*mix(1.,.90,smoothstep(.2,.9,d.y));z=mix(uHaze,z,smoothstep(.03,.34,d.y));float cl=smoothstep(.62-uOv*.75,.92-uOv*.72,m);c=mix(c,z+uFl*(.5+m),cl*smoothstep(.0,.12,uOv));}}
  // far skyline, only a silhouette in the haze
  float an=atan(d.x,d.z)*95.;float i=floor(an);float r=fract(sin(i*12.9898)*43758.5453),r2=fract(sin(floor(an*.31)*78.233)*24634.6345);float top=.012+.045*r*r+.06*r2*r2*step(.35,r);float in_=smoothstep(top+.0008,top-.0008,d.y)*step(-.02,d.y);vec3 sk=mix(uHaze,uSil,.34);if(uWin>0.){vec2 w=vec2(an*11.,d.y*620.),wi=floor(w),wf=fract(w);float on=step(1.-uWin*.75,fract(sin(dot(wi,vec2(12.9898,78.233))+r*9.)*43758.5453))*step(.22,wf.x)*step(.25,wf.y);sk+=vec3(.42,.31,.17)*on*(.35+.65*r2);}c=mix(c,sk,in_);
  gl_FragColor=vec4(c,1.);

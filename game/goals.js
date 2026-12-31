@@ -19,7 +19,8 @@ export class Goals{
       {id:'home',t:'Make the den cosy',s:'Buy something for it at home, behind the waterfall.',at:()=>G.world.door,done:()=>Object.keys(G.furn).length>0},
       {id:'car',t:'Buy a car',s:'Vince sells them on Bexley Av.',at:()=>G.dealer,done:()=>G.cars.length>0},
       {id:'flat',t:'Rent an apartment on Stone Row',s:'Theo has the keys.',at:()=>G.landlord,done:()=>G.own.flat},
-      {id:'moon',t:'Catch a moonfish',s:'It bites only after dark, in the Maple Green pond. The pigeon sells rods.',at:()=>G.city.waters[0],done:()=>G.flags.moon}];this.on=null}
+      {id:'moon',t:'Catch a moonfish',s:'It bites only after dark, in the Maple Green pond. The pigeon sells rods.',at:()=>G.city.waters[0],done:()=>G.flags.moon},
+      {id:'snow',t:'Build a snow crocodile',s:'When snow covers Maple Green. Dress warmly, cold makes you slow.',at:()=>G.wx.sc&&G.wx.sc.at,done:()=>G.flags.snowcroc}];this.on=null}
   begin(had){this.next();if(!had)ui.toast('Drag to look around. W A S D to move.')}
   next(){const d=G.flags.goals||(G.flags.goals={});this.on=this.L.find(q=>!d[q.id]&&!(q.skip&&q.skip()))||null;if(this.on){ui.goal(this.on.t,this.on.s);for(const e of['ev','ev2'])if(this.on[e]&&!this.on['h'+e]){const q=this.on;q['h'+e]=1;G.bus.on(q[e],()=>{if(this.on===q)this.finish()})}}else ui.goal('')}
   finish(){const q=this.on;if(!q)return;G.flags.goals[q.id]=1;G.snd&&G.snd.good();ui.toast('Done: '+q.t,true);this.next();if(!this.on)ui.toast('The city is yours now. Do what you like.',true);G.save()}

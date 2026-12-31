@@ -14,7 +14,7 @@ export class Player{
   wear(n){this.ward.wear(n);G.outfit=n;if(n!=='none'&&!this.up&&this.st==='free')this.stand(true)}
   stand(on){if(this.st!=='free'&&on)return;this.up=on;if(on)this.tip=false}
   // how far people have to be to notice, 1 = plain sight
-  visible(){if(this.st==='bush'||this.st==='gone')return 0;if(this.st==='swim')return .22;let v=(this.tip?.62:1)*G.clock.lit(this.x,this.z);if(this.sp>3)v*=1.25;return v}
+  visible(){if(this.st==='bush'||this.st==='gone')return 0;if(this.st==='swim')return .22;let v=(this.tip?.62:1)*G.clock.lit(this.x,this.z);if(this.sp>3)v*=1.25;return G.wx&&!G.room?v*G.wx.veil:v}
   disguise(){return this.up&&this.outfit!=='none'&&this.blow<=0&&this.sp<2.2?OUTFITS[this.outfit].hide:0}
   giveAway(s=4){this.blow=max(this.blow,s)}
   chomp(id){if(this.eat)return;const m=foodMesh(id,G.lit);m.scale.setScalar(1.15);(G.scene).add(m);this.eat={id,t:0,m}}
@@ -24,7 +24,7 @@ export class Player{
     // what the stick asks for, seen from the camera
     let want=this.dir,go=0;if(this.goto){const g=this.goto,dx=g.x-this.x,dz=g.z-this.z,d=hypot(dx,dz);g.t=(g.t||0)+dt;if(d<(g.r||.12)||g.t>4){this.goto=null;g.done&&g.done()}else{want=atan2(dx,dz);go=min(1,.35+d);run=!!g.run}}else if(l>.08){want=atan2(mx*cos(this.yaw)-mz*sin(this.yaw),-mx*sin(this.yaw)-mz*cos(this.yaw));go=min(l,1)}
     const swim=this.st==='swim',up=this.up;let top=swim?(run||inp.run?2.6:1.7):up?(run?3.0:1.45):this.tip?.95:run?5.6:1.9;if(this.st==='bush'){top=.0}
-    if(run&&go>.1&&top>2.2&&!swim){G.stam=max(0,G.stam-dt/((G.own.shoes?13:9)*(G.time<(G.rest||0)?1.8:1)));if(G.stam<=.02)G.tired=1.5}else G.stam=min(1,G.stam+dt/(G.hunger<15?22:7));if(G.tired>0){G.tired-=dt;top=min(top,1.9);}
+    if(run&&go>.1&&top>2.2&&!swim){G.stam=max(0,G.stam-dt/((G.own.shoes?13:9)*(G.time<(G.rest||0)?1.8:1)*(G.wx&&G.wx.rainy?1.35:1)));if(G.stam<=.02)G.tired=1.5}else G.stam=min(1,G.stam+dt/(G.hunger<15?22:G.wx&&G.wx.rainy?4.6:7));if(G.tired>0){G.tired-=dt;top=min(top,1.9);}if(G.wx&&!swim)top*=G.wx.pace;
     const diff=wrap(want-this.dir),tr=up?6.5:swim?2.6:this.sp>3?2.9:3.6,turn=go>.05?clamp(diff*6,-tr,tr):0;this.dir=wrap(this.dir+turn*dt);const al=max(0,cos(diff));const sp=go*top*(up?.35+.65*al:al*al*.92+.08*al);this.sp=damp(this.sp,sp,this.sp<sp?(up?7:4.2):9,dt);if(this.sp<.02)this.sp=0;
     const fx=sin(this.dir),fz=cos(this.dir),S=c.scale;this.vx=fx*this.sp;this.vz=fz*this.sp;
     const from={x:this.x,z:this.z};this.x+=this.vx*dt;this.z+=this.vz*dt;
@@ -34,12 +34,13 @@ export class Player{
     else if(this.st!=='bush'){const P={x:this.x,z:this.z},h=up?1.5:.5;this.hit(P,up?.33:.3,h,from);if(!up){const hx=fx*.98*S,hz=fz*.98*S,q={x:P.x+hx,z:P.z+hz},q0={x:q.x,z:q.z};this.hit(q,.16,h);const dx=q.x-q0.x,dz=q.z-q0.z;if(dx||dz){P.x+=dx;P.z+=dz;const side=dx*fz-dz*fx;if(abs(side)>1e-4)this.dir=wrap(this.dir+clamp(side*3,-1.6*dt*2,1.6*dt*2));this.hit(P,.3,h,from)}}
       this.x=P.x;this.z=P.z;const g=this.ground(this.x,this.z);this.y=abs(g-this.y)>.9?g:damp(this.y,g,14,dt)}
     const real=hypot(this.x-from.x,this.z-from.z)/max(dt,1e-3);if(real<this.sp*.4&&this.sp>.3)this.sp=max(real,this.sp*.86);
-    this.still=this.sp<.1?this.still+dt:0;this.noise=swim?.5:this.tip?.6:this.sp>3?6:this.sp>.3?2.2:.3;if(up)this.noise*=.6;
-    const T=this.trail,q=T[T.length-1];if(!q||hypot(q.x-this.x,q.z-this.z)>.7){T.push({x:this.x,z:this.z,t:G.time});if(T.length>150)T.shift()}
+    this.still=this.sp<.1?this.still+dt:0;this.noise=swim?.5:this.tip?.6:this.sp>3?6:this.sp>.3?2.2:.3;if(up)this.noise*=.6;if(G.wx)this.noise*=G.wx.hush;
+    const T=this.trail,q=T[T.length-1];if(!q||hypot(q.x-this.x,q.z-this.z)>.7){T.push({x:this.x,z:this.z,t:G.time,s:!swim&&!!G.wx&&G.wx.marks(this.x,this.z)});if(T.length>150)T.shift()}
     // --- eating: toss the head back, snap, swallow
     let jaw=0,hold=null;if(this.eat){const e=this.eat;e.t+=dt;const u=e.t;jaw=u<.45?ss(0,.4,u)*.62:u<.62?.62*(1-ss(.45,.55,u)):u<1.9?.12*max(0,sin((u-.62)*15)):0;c.mouth(_t);if(u<.5){_t.addScaledVector(_a.set(fx,0,fz),.06);e.m.position.copy(_t);e.m.position.y-=.02;e.m.rotation.y=this.dir+PI/2;const k=1-ss(.38,.5,u);e.m.visible=k>.05;e.m.scale.setScalar(1.15*max(k,.05))}else e.m.visible=false;if(u>1.9){e.m.parent.remove(e.m);this.eat=null}}
     c.wantJaw=max(jaw,this.gape||0);
     if(this.carry){const m=this.carry;hold=sg=>_h.set(sg*.10,.72*S,.42*S).applyAxisAngle(_a.set(0,1,0),this.dir).add(_b.set(this.x,this.y,this.z)).clone();if(up){m.position.set(this.x,this.y,this.z).add(_a.set(0,.78*S,.46*S).applyAxisAngle(_b.set(0,1,0),this.dir));m.rotation.y=this.dir}else{c.mouth(m.position);m.position.y-=.06;m.rotation.y=this.dir+PI/2;c.wantJaw=max(c.wantJaw,.16)}}
+    else if(G.wx&&G.wx.um>.02){const k=G.wx.um;hold=sg=>sg>0?null:_h.set(-.17,(.55+.33*k)*S,(.20+.10*k)*S).applyAxisAngle(_a.set(0,1,0),this.dir).add(_b.set(this.x,this.y,this.z)).clone()}
     c.pos.set(this.x,this.y,this.z);c.yaw=this.dir;const gy=swim?()=>this.water.y-(this.sink??.23)+.015*sin(G.time*1.7):this.st==='bush'?()=>this.y:(x,z)=>{const g=this.ground(x,z);return abs(g-this.y)>.3?this.y:g};
     c.update(dt,{speed:this.st==='bush'?0:min(real*1.05,this.sp),turn,sneak:this.tip||this.st==='bush'||swim,upright:up,ground:gy,hold,sleep:this.sleep,squint:this.tip?.12:0});this.ward.update()}
   hit(P,r,h,from){if(G.room)G.room.collide(P,r,h);else G.city.collide(P,r,this.y,h,from)}
