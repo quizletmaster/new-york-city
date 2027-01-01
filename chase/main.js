@@ -45,7 +45,7 @@ function place() {
   const all = starts(), {heli, car, air, city} = g;
   for (let n = 0; n < 200; n++) {
     const a = all[random() * all.length | 0], [hx, hz] = [[0, -1], [1, 0], [0, 1], [-1, 0]][a.d], h = {x: a.x - hx * 45, y: 35, z: a.z - hz * 45}, c = {x: a.x + hx * 50, y: .9, z: a.z + hz * 50};
-    if (n < 150 && (air.inside(h.x, h.y, h.z, 5) || air.clip(h, c, 1) < 1 || city.traffic.cars.some(t => hypot(t.x - c.x, t.z - c.z) < 13))) continue;
+    if (n < 150 && (air.inside(h.x, h.y, h.z, 8) || air.clip(h, c, 1) < 1 || city.traffic.cars.some(t => hypot(t.x - c.x, t.z - c.z) < 13))) continue;
     car.start(a.n, a.d, 47, speed(g.level)); heli.put(h.x, h.y, h.z, atan2(-hx, -hz)); return;
   }
 }
@@ -74,15 +74,36 @@ function rules(dt) {
   else if (g.lost >= LOSE) finish('escape');
 }
 
+// ---------------------------------------------------------------- room for the helicopter: what nobody can see is not drawn (normal quality)
+// Small things in far streets: from low down houses stand before them, from high up they are specks in the haze. In very full views the distance shrinks.
+const low = []; let lk = 1, tight = 1, box = null;
+function save(dt) {
+  if ((lk += dt) < .2) return; lk = 0; const p = cam.position, n = renderer.info.render.triangles; tight = min(1, max(.5, tight + (n > 480000 ? -.12 : n > 465000 ? -.05 : n < 440000 ? .03 : 0)));
+  const R = (160 + 2.2 * max(0, p.y - 20)) * tight; for (const o of low) o.m.layers.mask = hypot(o.x - p.x, o.z - p.z) - o.r > R ? 0 : 1;
+  if (box && hypot(box.x - focus.x, box.z - focus.z) > 8) shadowBoxes();
+}
+// The city throws the shadows of houses with plain boxes. Only boxes whose shadow can reach the car are needed, and only in the shadow picture
+function shadowBoxes() {
+  const s = g.city.sun, dx = s.position.x - s.target.position.x, dy = s.position.y - s.target.position.y, dz = s.position.z - s.target.position.z, h = hypot(dx, dz), far = h / max(.05 * h, dy), I = box.g.index.array, F = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0]; let n = 0; box.x = focus.x; box.z = focus.z;
+  g.city.buildings.forEach((b, i) => { const x = max(b[0] - focus.x, focus.x - b[3], 0), z = max(b[2] - focus.z, focus.z - b[5], 0); if (hypot(x, z) < 34 + b[4] * far) for (const k of F) I[n++] = i * 8 + k; }); box.n = n; box.g.index.needsUpdate = true;
+}
+function thin(city) {
+  const b = new THREE.Box3; city.group.traverse(m => { if (!m.isMesh || !m.frustumCulled || m.material.transparent) return; b.setFromObject(m); const r = hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; if (b.max.y < 13 && r > .5 && r < 32) low.push({m, x: (b.max.x + b.min.x) / 2, z: (b.max.z + b.min.z) / 2, r}); });
+  const old = city.group.getObjectByName('shadow proxy'); if (!old) return;
+  const P = []; for (const q of city.buildings) { const [x0, y0, z0, x1, y1, z1] = [q[0] + .35, q[1] - .1, q[2] + .35, q[3] - .35, q[4] - .05, q[5] - .35]; P.push(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1); }
+  const G = new THREE.BufferGeometry; G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); G.setIndex(new THREE.BufferAttribute(new Uint16Array(city.buildings.length * 36), 1).setUsage(THREE.DynamicDrawUsage)); G.setDrawRange(0, 0);
+  const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({colorWrite: false, depthWrite: false})); m.castShadow = true; m.frustumCulled = false; m.onBeforeShadow = () => G.setDrawRange(0, box.n); m.onAfterShadow = () => G.setDrawRange(0, 0); box = {g: G, n: 0, x: 1e9, z: 0}; old.castShadow = old.visible = false; scene.add(m);
+}
+
 let mk = 0; const V = new THREE.Vector3, focus = {x: 0, y: 40, z: 0};
 export function step(dt) {
   const {city, heli, car, eye} = g, s = g.state; if (s === 'paused' || s === 'load') return;
-  if (s === 'title') { const a = heli.time * .16 + 1.1; heli.update(dt, STILL); car.update(dt); cam.position.set(heli.pos.x + Math.sin(a) * 15, heli.pos.y + 3.5, heli.pos.z + Math.cos(a) * 15); cam.rotation.set(-.2, a + .42, 0, 'YXZ'); cam.updateMatrixWorld(); watch(); }
+  heli.copter.detail(s === 'title' ? 0 : 1); if (s === 'title') { const a = heli.time * .16 + 1.1; heli.update(dt, STILL); car.update(dt); const mx = heli.pos.x + Math.sin(heli.yaw) * 1.9, mz = heli.pos.z + Math.cos(heli.yaw) * 1.9, r = cam.aspect > 1 ? 13.5 : 17; cam.position.set(mx + Math.sin(a) * r, heli.pos.y + 1.7, mz + Math.cos(a) * r); cam.rotation.set(cam.aspect > 1 ? -.1 : -.3, a + (cam.aspect > 1 ? .31 : 0), 0, 'YXZ'); cam.updateMatrixWorld(); watch(); }
   else { heli.update(dt, s === 'play' || s === 'won' ? input() : STILL); car.update(dt); if (s !== 'over') rules(dt); else if (g.end === 'won') watch(); }
   if (heli.land) Object.assign(g.parked, {x: heli.pos.x, z: heli.pos.z, fx: -Math.sin(heli.yaw), fz: -Math.cos(heli.yaw)}); else { const l = city.traffic.extra, i = l.indexOf(g.parked); if (i >= 0) l.splice(i, 1); }
   if (s !== 'title') eye.update(dt, heli, heli.land ? null : g.lost < 3 ? g.last : null);
   heli.shine(dt, car, g.lit); car.mark.material.color.set(g.lit ? '#ffe45c' : '#ff1f8f'); car.mark.visible = g.state !== 'over' || g.end === 'won';
-  focus.x = car.x; focus.z = car.z; city.update(dt, cam, focus);
+  focus.x = car.x; focus.z = car.z; city.update(dt, cam, focus); if (tier === 'low') save(dt);
   if (g.state !== 'title') { hud.play(g); hud.arrow(g, cam, V); if ((mk += dt) > .05) { mk = 0; hud.mini(g); } }
 }
 export function draw() { renderer.info.reset(); renderer.render(scene, cam); }
@@ -96,10 +117,11 @@ function frame(now) {
 (async () => {
   size(); createCity.smallArt = matchMedia('(pointer:coarse)').matches && min(screen.width, screen.height) < 900;
   const city = g.city = await createCity(scene, renderer, tier, (p, l) => hud.progress(p * .97, l === 'Ready' ? 'Starting the rotor' : l)); cam.far = city.recommended.far; cam.updateProjectionMatrix(); city.liveShadows = 'always';
-  const air = g.air = new Air(city, renderer); g.heli = new Heli(air, scene); g.car = new Getaway(city, scene); g.eye = new Eye(cam, air); hud.plan(city);
+  if (tier === 'low') thin(city);
+  const air = g.air = new Air(city, renderer); g.heli = new Heli(air, scene, renderer, tier === 'high'); g.car = new Getaway(city, scene); g.eye = new Eye(cam, air); hud.plan(city);
   // places for an emergency landing: the middle of every avenue and street, well away from the junctions
   g.pads = []; const clear = (x, z) => !AV.some(a => ST.some(s => abs(x - a) < 17 && abs(z - s) < 17)) && hypot(x - 115, z + 109) > 46; for (const a of AV) for (let z = -285; z < 90; z += 4) if (clear(a, z)) g.pads.push({x: a, z}); for (const s of ST) for (let x = -88; x < 320; x += 4) if (clear(x, s) && !(s === 0 && x > 115 && x < 230)) g.pads.push({x, z: s});
-  g.parked = {hl: 4, hw: 2.2, v: 0, x: 0, z: 0, fx: 0, fz: 1, id: -2, path: null};
+  g.parked = {hl: 5.5, hw: 2.4, v: 0, x: 0, z: 0, fx: 0, fz: 1, id: -2, path: null};
   place(); g.state = 'title'; Object.assign(g, {THREE, renderer, scene, cam, step, draw, begin, keys, hud}); step(.016); step(.016); draw(); hud.title(begin);
   if (!qs.get('manual')) requestAnimationFrame(frame); window.ready = true;
 })().catch(e => { console.error(e); hud.progress(0, 'Could not start: ' + e.message); });
