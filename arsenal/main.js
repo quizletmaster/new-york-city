@@ -44,7 +44,7 @@ class Game {
   ready(n) { this.hud.mid(cfg.mode === 'last' ? `Round ${n}` : MAPS[this.map.id].name, cfg.mode === 'last' ? `First side to win ${cfg.rounds}` : cfg.limit ? `First to ${cfg.limit} kills` : `Most kills in ${cfg.minutes} minutes`, 3); }
   count(n) { if (n > 0 && n < 4) this.snd.beep(520); }
   go() { this.hud.mid('Go', '', 0.9); this.snd.bell(true); }
-  call(b, f) { const q = placeAt(this.map, f.x, f.y, f.z); if (this.time - (this.callT || -9) < 8 || !q || this.dead) return; this.callT = this.time; this.say(`${b.name}: enemy, ${q}`, 2.6); }
+  call(b, f) { const q = placeAt(this.map, f.x, f.y, f.z); if (this.time - (this.callT || -9) < 8 || !q || this.dead || this.hud.midT > 0) return; this.callT = this.time; this.say(`${b.name}: enemy, ${q}`, 2.6); }
   note(by, f, d, head) { this.hud.feed(by, f, d, head); }
   mark(kill, head, friend) { this.hud.mark(kill, head, friend); this.snd.mark(kill, head); }
   struck(dir, k, by) { this.blow = { x: -dir.x, z: -dir.z, t: 1 }; this.sting = min(1, (this.sting || 0) + k / 45); this.acc = min(1.6, this.acc + k / 40); this.snd.hurt(min(1, 0.4 + k / 60)); void by; }
