@@ -23,19 +23,21 @@
 | 9. Mini-games | Basketball at Linden Courts, bowling at Spare Time Lanes, three machines at Comet Arcade, fishing in the Maple Green pond. Each has a prize for the den, except fishing, where you keep the fish |
 | 11a. Day and night | A clock under your money. The sun moves, then lamps, neon and windows light up. One game hour lasts a minute by day and 40 seconds at night. Fewer people walk about late, sellers doze off, and the night patrol wears cap lamps. People see less in the dark, unless you stand under a lamp. Work pays 25% more at night, and one fish only bites then. Sleep until 7 in the morning or 7 in the evening |
 | 11b. Rain and snow | It rains on the first afternoon and snows on the second day. After that every day has its own forecast. The menu can also hold the weather still. **Rain:** wet streets mirror the lights, umbrellas go up, picnics stay away. Your steps are hard to hear and people see less. **Snow:** it settles on streets, trees, cars and your back. Bare, you get cold and slow; warm clothes, hot food and a food cart's steam help. Your claws and tail leave tracks, and animal control follows them until you cross a street or swim. Cars slide and brake later, and work pays 20% more. Dolores sells an umbrella for $18, and you can build a snow crocodile in Maple Green |
+| 12a. Bay and bridge | South of Bay Street the city opens on Halden Bay, with big waves, a promenade, a beach, piers and ships. Halden Bridge crosses it, for walking and driving |
+| 12b. The far side | Foundry Docks with its factories and port, the office towers round Anchor Circle, a weekend market by the ramp, and Juniper Hill, a town of close-set townhouses with its own main street. It has traffic, walkers, lights, weather and a map, but no jobs, shops to enter or residents yet |
 
 ## Could come next
 
 | Step | Idea |
 |---|---|
 | 10. A mystery | Something odd about the waterfall, to look into whenever you like |
-| 11c. The rest of a changing city | Parades, new neighbourhoods |
+| 11c. The rest of a changing city | Parades, and something to do in the new neighbourhoods |
 
 Smaller ideas: more jobs (bakery, museum guard), more residents with their own errands, more room in the apartment.
 
 ## Limits to know about
 
 - Speed has not been measured on a real computer yet. Press P, then Speed readout, to see it.
-- The Smooth picture draws roughly 60 to 245 batches and 230,000 to 710,000 triangles, depending on the place and the weather. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks.
+- The Smooth picture draws roughly 60 to 245 batches and 230,000 to 710,000 triangles, depending on the place and the weather. That is mostly above the first target of 250,000, which was set aside when the city grew to sixteen blocks. On the far side it is roughly 50 to 350 batches and 120,000 to 640,000 triangles at street level, and up to 780 batches and 900,000 triangles seen from high above.
 - Saved games stay in one browser on one device.
 - On phones, the four residents use the simpler body.

@@ -1,0 +1,36 @@
+// ================================================================ Bridge Market: the yard between the ramp and the old stores, with stalls, food trucks, lamps on wires and a car park; trees and benches along the ramp and the water
+function foodTruck(c,c2,art,k=0){here();K.ext=5;const G=K.base,F=K.fine,m=tint(MAT.paint,c,{g:.55}),w=tint(MAT.paint,'#f4f1e8',{g:.4}),dk=tint(MAT.dark,'#1c1d1f',{g:.3}),gl=tint(MAT.paint,'#10161b',{g:1}),in_=inn(tint(MAT.matte,'#e8dcc2'),.85),st=tint(MAT.steel,'#d8dcde',{g:.6});
+  const x0=-3.3,x1=2.2,zb=-1.1,zf=1.1,y0=.62,y1=3.0,a=-2.5,b=1.0,o0=1.32,o1=2.24;
+  G.box(x0,y0,zb,x1,y1,zf-.02,m,'z');for(const[p,q,r,s]of[[x0,a,y0,y1],[b,x1,y0,y1],[a,b,y0,o0],[a,b,o1,y1]])G.box(p,r,zf-.06,q,s,zf,m,'z');G.box(x0-.02,y0+.34,zb-.02,x1+.02,y0+.5,zf+.02,tint(MAT.paint,c2,{g:.5}),'');
+  // the kitchen seen through the hatch
+  G.quad([a,o0,zf-.75],[b,o0,zf-.75],[b,o1,zf-.75],[a,o1,zf-.75],in_);G.quad([a,o1,zf-.06],[a,o1,zf-.75],[b,o1,zf-.75],[b,o1,zf-.06],in_);G.quad([a,o0,zf-.75],[a,o0,zf-.06],[a,o1,zf-.06],[a,o1,zf-.75],in_);G.quad([b,o0,zf-.06],[b,o0,zf-.75],[b,o1,zf-.75],[b,o1,zf-.06],in_);for(let i=0;i<7;i++)F.box(a+.2+i*.46,o0+.42,zf-.73,a+.5+i*.46,o0+.42+.1+hash(i,k,3)*.16,zf-.6,inn(tint(MAT.paint,['#c8321f','#e8b01a','#2f7a4a','#f4efe0'][(i+k)%4]),.8),'zy');F.box(a+.1,o0+.38,zf-.74,b-.1,o0+.42,zf-.5,inn(st,.7),'zy');
+  G.box(a-.1,o0-.07,zf-.02,b+.1,o0,zf+.34,st,'');for(let i=0;i<3;i++)F.cyl(a+.5+i*.14,o0,zf+.2,.035,.03,.17,7,tint(MAT.paint,['#c8201a','#f2b411','#f4f0e4'][i],{g:.5}),1);
+  // hatch lid as a roof, striped cloth under it
+  const n=10;for(let i=0;i<n;i++){const u=lerp(a-.1,b+.1,i/n),v=lerp(a-.1,b+.1,(i+1)/n),cl=tint(MAT.canvas,i&1?'#fdf8ea':c2);G.quad([u,o1+.14,zf+1.15],[v,o1+.14,zf+1.15],[v,o1+.34,zf],[u,o1+.34,zf],cl);G.quad([v,o1+.13,zf+1.15],[u,o1+.13,zf+1.15],[u,o1+.33,zf],[v,o1+.33,zf],inn(cl,.16));G.quad([u,o1-.04,zf+1.16],[v,o1-.04,zf+1.16],[v,o1+.14,zf+1.15],[u,o1+.14,zf+1.15],cl)}for(const x of[a,b])F.bar([x,o1-.1,zf],[x,o1+.16,zf+1.1],.018,st,4);
+  {const sw=3.5,sh=sw/UVR[art].r;G.pic(art,(a+b)/2-sw/2,y1-.02-sh*.98,(a+b)/2+sw/2,y1-.02,zf+.012,{e:.16});push(0,0,0,PI);G.pic(art,-(a+b)/2-sw/2,1.9,-(a+b)/2+sw/2,1.9+sh,-zb+.012,{e:.05});pop();F.pic('chalk1',b+.25,1.35,b+.95,1.35+.7/UVR.chalk1.r,zf+.014)}
+  for(let i=0;i<9;i++)F.ball(lerp(a,b,i/8),o1+.1,zf+1.1,.05,6,LENS('#ffdf9a'),1.1);
+  // driver's cab, roof vents, wheels, lamps
+  {const P=[[x1,y0],[x1+1.2,y0],[x1+1.2,1.45],[x1+.66,2.5],[x1,2.64]],z0=-1,z1=1;for(let i=1;i<P.length;i++){const p=P[i-1],q=P[i];if(i===1)continue;G.quad([p[0],p[1],z1],[p[0],p[1],z0],[q[0],q[1],z0],[q[0],q[1],z1],i===3?gl:m)}for(const[z,f]of[[z1,1],[z0,0]]){const A=P.map(p=>[p[0],p[1],z]);f?(G.quad(A[0],A[1],A[2],A[4],m),G.quad(A[4],A[2],A[3],A[3],m)):(G.quad(A[1],A[0],A[4],A[2],m),G.quad(A[2],A[4],A[3],A[3],m))}for(const s of[-1,1])G.box(x1+.16,1.5,s*1.0-.012,x1+.72,2.24,s*1.0+.012,gl,s>0?'Z':'z');for(const s of[-1,1])G.box(x1+1.19,.95,s*.7-.17,x1+1.225,1.2,s*.7+.17,tint(MAT.paint,'#e8ecec',{g:.9}),'X')}
+  for(const x of[-2.0,2.35])for(const s of[-1,1])wheelC(x,.44,s*.92,.44,.3);G.box(x0+.1,.4,-.8,x1+1.1,y0,.8,dk,'y');G.cyl(-1.6,y1,-.3,.3,.34,.34,10,st);G.cyl(-.2,y1,.2,.16,.16,.5,8,st);G.box(.5,y1,-.5,1.5,y1+.3,.5,w,'y');steamAt(-1.6,y1+.5,-.3,{r:.34,h:1.7,a:.45});
+  streetLight((a+b)/2,2.1,zf+.5,26,'#ffd9a0',10,{halo:0});solid(x0,zb,x1+1.2,zf+.3,0,3,'truck');K.over.lay('blob',-.1,.004,0,8.4,3.6)}
+function bridgeMarket(){FARON=1;const r=rng(4711);
+  // gate towards the circle, then two rows of stalls that face each other
+  place(-397.5,807.2,PI/2,()=>marketArch(5.2,'sg_brmk'));
+  ['prod','loaf','bloom','honey','wedge','pie','spice2','prod'].forEach((k,i)=>place(-380+i*5.1,803,0,()=>stall(3.8,k,{chalk:i%3===0})));
+  ['taco2','spice2','oyster','choc','bloom','fishm','noods','loaf','honey'].forEach((k,i)=>place(-385.5+i*5.1,811,PI,()=>stall(3.9,k,{chalk:i%3===1})));
+  // trucks in front of the stores, tables between
+  [['#1f9a9a','#ffd23a','ft0'],['#e8502a','#fff0c8','ft1'],['#2f4f9a','#ff9ac0','ft2'],['#f0b01a','#a8281a','ft3'],['#7a3a8a','#8fe0c0','ft4']].forEach(([c,c2,a],i)=>place(-397+i*10.4,825.6,PI,()=>foodTruck(c,c2,a,i)));
+  for(let i=0;i<9;i++)cafeSet(-392+i*6.1+(r()-.5),815.9+(r()-.5)*.5,700+i,{umb:i%2?0:[['#e8452a','#fdf8ea'],['#19a098','#fdf8ea'],['#f2b01a','#fdf8ea']][(i/2|0)%3]});
+  // masts with lamps on wires
+  const M=[[-389,797.8],[-370.4,797.8],[-351.7,797.8],[-336.5,799.5],[-395.5,820.9],[-376,820.9],[-355.5,820.9],[-334.5,820.9]];for(const[x,z]of M)place(x,z,0,()=>{K.tall=1;K.base.cyl(0,0,0,.3,.26,.5,10,tint(MAT.concrete,'#d8d2c4'),1);K.base.cyl(0,.5,0,.07,.05,5.3,7,tint(MAT.wood,'#9a7a5a'));solid(-.3,-.3,.3,.3,0,5.5,'pole')});
+  for(const[a,b]of[[0,5],[5,2],[1,4],[1,6],[6,3],[2,7]])festoon([M[a][0],5.6,M[a][1]],[M[b][0],5.6,M[b][1]],1.1,22,['#ffd98a','#ffe6b0']);
+  // light under the wires and in the stalls
+  for(let i=0;i<5;i++)streetLight(-384+i*10.4,4.6,807,105,'#ffd193',19,{halo:0});for(let i=0;i<5;i++)streetLight(-392+i*12.4,4.4,818.4,90,'#ffd9a4',18,{halo:0});for(let i=0;i<4;i++){streetLight(-377.4+i*10.2,2.3,803.4,34,'#ffe2b4',9,{halo:.5});streetLight(-383+i*10.2,2.3,810.6,34,'#ffe2b4',9,{halo:.5})}
+  // car park in front of the third store
+  const C=['#8a1f1a','#dfe3e6','#22456a','#3a3f44','#5aa0c8','#e9e6dc','#1f5a44','#c8702a'],T=['sedan','suv','hatch','sedan','van','cab'];for(let i=0;i<=11;i++){const x=-420.5+i*3.1;place(x-1.55,849.4,0,()=>K.base.quad([-.06,.012,2.7],[.06,.012,2.7],[.06,.012,-2.7],[-.06,.012,-2.7],tint(MAT.paint,'#e6e2d6')));if(i<11&&r()<.84){const t=T[floor(r()*5)],S=SHAPE[t],l=S.wb+S.fo+S.ro,ry=r()<.7?0:PI;CARS.push({type:t,x,y:.005,z:849.4+(r()-.5)*.3,ry,color:C[floor(r()*C.length)],ex:0,ez:cos(ry)*l*.4,far:1})}}
+  // trees in tubs along the ramp, benches and lanterns between them
+  const box=(x,z,ry,seed,c)=>place(x,z,ry,()=>{const G=K.base,b=tint(MAT.brick,'#d8ccc4');for(const s of[-1,1]){G.box(s*1.3-.15,0,-1.45,s*1.3+.15,.52,1.45,b,'y');G.box(-1.15,0,s*1.3-.15,1.15,.52,s*1.3+.15,b,'yxX')}G.quad([-1.15,.42,1.15],[1.15,.42,1.15],[1.15,.42,-1.15],[-1.15,.42,-1.15],tint(MAT.soil||MAT.gravel,'#6a4a34'));push(0,.35,0);maple(seed,6.6+r()*1.6,2.4+r()*.5,c);pop();solid(-1.45,-1.45,1.45,1.45,0,.55,'planter')});
+  const CL=[['#ffc24a','#ffa83a','#e8d05a'],['#ff7a3a','#ffb03a','#e8401f'],['#c9d05a','#a8c24a','#e8c84a']],ra=PI/4;for(let s=900,i=0;s<=1032;s+=12,i++){const p=brP(s,-20.5),q=brP(s+6,-19.4),e=brP(s+6,-34.5);if(i%2===0){box(p[0],p[1],ra,1500+i,CL[i/2%3]);}else place(p[0],p[1],ra,()=>lampPost(3.2));if(s<1028){place(q[0],q[1],ra,()=>parkBench());if(s>944&&i%2)place(e[0],e[1],ra+PI,()=>parkBench())}}
+  // along the water: lanterns, benches that look across the bay, trees behind
+  {let i=0;for(let z=756;z<846;z+=7.5,i++){let x=-400;while(x<-240&&shoreD(x,z)<-2.1)x+=.1;const gx=shoreD(x+.5,z)-shoreD(x-.5,z),gz=shoreD(x,z+.5)-shoreD(x,z-.5),l=hypot(gx,gz)||1,nx=gx/l,nz=gz/l,a=Math.atan2(nx,nz);if(x>=-240||x<=-399)continue;place(x,z,a,()=>i%2?parkBench():quayLamp());if(i%4===1)place(x+nx*.9+nz*2.6,z+nz*.9-nx*2.6,a,()=>seeScope());if(i%2===0&&i>1)box(x-nx*6.5,z-nz*6.5,a,1540+i,CL[i/2%3])}}
+  place(-366,792.5,.3,()=>flagPole(8.6,'fl_anchor'));FARON=0}
