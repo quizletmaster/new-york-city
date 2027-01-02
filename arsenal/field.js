@@ -2,8 +2,8 @@
 // air of the building until it settles. The result is a small 3D picture that walls and haze both read.
 import { SKY, DOOR, EXIT, FAN } from './level.js';
 const S = 0.5;
-export const BOX = { min: [-22, 0, -40], n: [92, 16, 82], s: S };
-const [NX, NY, NZ] = BOX.n, N = NX * NY * NZ, at = (x, y, z) => x + NX * (y + NY * z);
+export const HALL = { min: [-22, 0, -40], n: [92, 16, 82], s: S }, OUT = { min: [-32, -5, -28], n: [128, 34, 112], s: S };
+let BOX = HALL, NX, NY, NZ, N; const use = (b) => { BOX = b; [NX, NY, NZ] = b.n; N = NX * NY * NZ; }; use(HALL); const at = (x, y, z) => x + NX * (y + NY * z);
 const norm = (v) => { const l = Math.hypot(...v); return v.map((a) => a / l); };
 
 export function solid(L) {
@@ -38,7 +38,7 @@ function spread(g, src, sweeps) {
 }
 // Channels: sky, exit, then one per power group
 export function solveLight(L) {
-  const g = solid(L), sky = new Float32Array(N), exit = new Float32Array(N), lamps = [0, 1, 2, 3].map(() => new Float32Array(N)), d = norm(SKY), e = norm(DOOR), q = 0.16;
+  use(HALL); const g = solid(L), sky = new Float32Array(N), exit = new Float32Array(N), lamps = [0, 1, 2, 3].map(() => new Float32Array(N)), d = norm(SKY), e = norm(DOOR), q = 0.16;
   // the air outside the walls counts as solid, or light would creep round the building
   const open = new Uint8Array(N), stack = []; for (const s of [[0, 1, -5], [2, 1, -20], [-16, 1, -24], [-3.5, 1, -28.5], [20, 1, -37.7]]) { const c = cell(...s); open[c] = 1; stack.push(c); }
   while (stack.length) { const c = stack.pop(), x = c % NX, y = ((c / NX) | 0) % NY, z = (c / (NX * NY)) | 0; for (const [a, b, f] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const X = x + a, Y = y + b, Z = z + f; if (X < 0 || Y < 0 || Z < 0 || X >= NX || Y >= NY || Z >= NZ) continue; if (BOX.min[2] + (Z + 0.5) * S > 0.5 || BOX.min[1] + (Y + 0.5) * S > 7) continue; const n = at(X, Y, Z); if (!open[n] && !g[n]) { open[n] = 1; stack.push(n); } } }
@@ -47,7 +47,20 @@ export function solveLight(L) {
   for (let x = EXIT.x0 + 0.1; x < EXIT.x1; x += 0.2) for (let y = 0.1; y < EXIT.top; y += 0.2) trace(g, exit, [x, y, -0.1], e, 0.04);
   for (let x = EXIT.x0 + 0.1; x < EXIT.x1; x += 0.2) for (let y = 0.1; y < EXIT.top; y += 0.2) { const c = cell(x, y, -0.2); if (c >= 0) exit[c] += 0.02; }
   for (const l of L.lamps) { const c = cell(l.x, l.y, l.z); if (c >= 0 && !g[c]) lamps[l.g][c] += 1; }
-  return { sky: spread(g, sky, 44), exit: spread(g, exit, 44), lamps: lamps.map((l) => spread(g, l, 30)), g };
+  return { sky: spread(g, sky, 44), exit: spread(g, exit, 44), lamps: lamps.map((l) => spread(g, l, 30)), g, box: HALL };
 }
 // Read the settled light at a point, for the hands and the exposure
+export const onBox = (b) => use(b);
 export function sample(E, x, y, z) { const c = cell(x, y, z); return c < 0 ? 0 : E[c]; }
+
+// Out of doors. sky: how much open sky a place sees, plus what comes off lit walls. exit: sunlight thrown back by what it
+// hits. lamps: warm ones, then cold ones.
+export function solveOpen(L, sun) {
+  use(OUT); const g = solid(L), see = new Float32Array(N), bounce = new Float32Array(N), D = [[0, 0, 1.4]], R = NX * NY; for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; D.push([Math.cos(a) * 0.75, Math.sin(a) * 0.75, 1]); } for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.3; D.push([Math.cos(a) * 2, Math.sin(a) * 2, 0.55]); }
+  // walk down through the air layer by layer, carrying how much of the sky in one direction is still in view
+  const down = (dx, dz, f) => { let a = new Float32Array(NX * NZ).fill(1), b = new Float32Array(NX * NZ); const ix = Math.floor(dx), iz = Math.floor(dz), fx = dx - ix, fz = dz - iz, get = (x, z) => (x < 0 || z < 0 || x >= NX || z >= NZ ? 1 : a[z * NX + x]); for (let y = NY - 1; y >= 0; y--) { for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const c = at(x, y, z), X = x + ix, Z = z + iz, v = (get(X, Z) * (1 - fx) + get(X + 1, Z) * fx) * (1 - fz) + (get(X, Z + 1) * (1 - fx) + get(X + 1, Z + 1) * fx) * fz; b[z * NX + x] = g[c] ? 0 : v; f(c, v, g[c]); } [a, b] = [b, a]; } };
+  let W = 0; for (const [x, z, w] of D) W += w; for (const [dx, dz, w] of D) { const k = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 1.2)); void k; down(dx, dz, (c, v, s) => { if (!s) see[c] += (v * w) / W; }); }
+  const d = norm(sun), hit = new Float32Array(N); down(-d[0] / -d[1], -d[2] / -d[1], (c, v, s) => { if (s && v > 0.02) hit[c] = v; }); const step = [1, NX, R]; for (let z = 1; z < NZ - 1; z++) for (let y = 1; y < NY - 1; y++) for (let x = 1; x < NX - 1; x++) { const c = at(x, y, z), h = hit[c]; if (!h) continue; for (let k = 0; k < 3; k++) { const n = d[k] > 0 ? c - step[k] : c + step[k]; if (!g[n]) bounce[n] += h * Math.abs(d[k]) * 0.20; } }
+  const src = new Float32Array(N); for (let i = 0; i < N; i++) if (!g[i]) src[i] = see[i] * 0.022; const lamps = [new Float32Array(N), new Float32Array(N)]; for (const l of L.lamps) { const c = cell(l.x, l.y, l.z); if (c >= 0 && !g[c]) lamps[l.g === 1 ? 1 : 0][c] += (l.k || 1) * (l.g === 2 ? 0.45 : 1); }
+  const sky = spread(g, src, 22), ex = spread(g, bounce, 22); for (let i = 0; i < N; i++) sky[i] = see[i] * 0.72 + Math.min(0.5, sky[i]) * 0.42; return { sky, exit: ex, lamps: lamps.map((l) => spread(g, l, 20)), g, box: OUT };
+}

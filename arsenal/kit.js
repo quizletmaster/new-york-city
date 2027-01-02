@@ -6,7 +6,8 @@ const { sin, cos, PI, hypot, min, max, abs, sqrt } = Math;
 // Material kinds the shader knows about
 export const K = {
   paint: 0, corr: 1, floor: 2, card: 3, wood: 4, wall: 5, wrap: 6, glow: 7, rubber: 8, cloth: 9,
-  decal: 20, mesh: 21, line: 22, spill: 23,
+  brick: 10, plaster: 11, ground: 12, rust: 13, tile: 14, hull: 15,
+  decal: 20, mesh: 21, line: 22, spill: 23, weed: 25, glass: 26, flame: 27,
 };
 
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -163,6 +164,25 @@ export class Kit {
     this.push(x, y, z, ry, rx, rz);
     this.quad([-w / 2, -h / 2, 0], [w / 2, -h / 2, 0], [w / 2, h / 2, 0], [-w / 2, h / 2, 0], w, h, rect);
     return this.pop();
+  }
+  // A smooth sheet through a grid of points: P[row][column] = [x, y, z]. Used for cars, cloth, mounds and anything bent.
+  // two: draw the back as well. uv runs in metres along the sheet.
+  sheet(P, two = false, flip = false) {
+    const n = P.length, m = P[0].length, o = this.p.length / 3, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], V = []; let v = 0; for (let j = 0; j < n; j++) { V.push(v); if (j < n - 1) { const q = sub(P[j + 1][m >> 1], P[j][m >> 1]); v += hypot(...q); } }
+    for (const s of two ? [1, -1] : [1]) for (let j = 0; j < n; j++) { let u = 0; for (let i = 0; i < m; i++) { const a = sub(P[j][min(m - 1, i + 1)], P[j][max(0, i - 1)]), b = sub(P[min(n - 1, j + 1)][i], P[max(0, j - 1)][i]); let c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; if (hypot(...c) < 1e-9) c = [0, 1, 0]; const k = s * (flip ? -1 : 1); if (i) u += hypot(...sub(P[j][i], P[j][i - 1])); this.v(...P[j][i], c[0] * k, c[1] * k, c[2] * k, u, V[j], -1, -1); } }
+    for (let s = 0; s < (two ? 2 : 1); s++) for (let j = 0; j < n - 1; j++) for (let i = 0; i < m - 1; i++) { const A = o + s * n * m + j * m + i, B = A + 1, D = A + m, E = D + 1; if ((s === 1) !== flip) this.i.push(A, D, B, B, D, E); else this.i.push(A, B, D, B, E, D); }
+    return this;
+  }
+  // A flat outline given thickness, for broken walls, torn sheet and slabs. pts: [[u, v], ...] anticlockwise seen from +axis.
+  // axis 'z': u is x, v is y. axis 'x': u is z, v is y. axis 'y': u is x, v is z.
+  prism(axis, t0, t1, pts) {
+    let area = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; } if (area < 0) pts = pts.slice().reverse();
+    const P = (q, t) => (axis === 'z' ? [q[0], q[1], t] : axis === 'x' ? [t, q[1], q[0]] : [q[0], t, q[1]]), ids = pts.map((_, i) => i), T = [], cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); let guard = 400;
+    while (ids.length > 3 && guard--) { let cut = false; for (let i = 0; i < ids.length; i++) { const a = ids[(i + ids.length - 1) % ids.length], b = ids[i], c = ids[(i + 1) % ids.length]; if (cr(pts[a], pts[b], pts[c]) <= 1e-9) continue; if (ids.some((q) => q !== a && q !== b && q !== c && cr(pts[a], pts[b], pts[q]) >= 0 && cr(pts[b], pts[c], pts[q]) >= 0 && cr(pts[c], pts[a], pts[q]) >= 0)) continue; T.push([a, b, c]); ids.splice(i, 1); cut = true; break; } if (!cut) break; } if (ids.length === 3) T.push(ids.slice());
+    const face = axis === 'z' ? [0, 0, 1] : axis === 'x' ? [1, 0, 0] : [0, 1, 0], flipT = axis !== 'z';
+    for (const s of [1, -1]) { const o = this.p.length / 3; for (const q of pts) this.v(...P(q, s > 0 ? t1 : t0), face[0] * s, face[1] * s, face[2] * s, q[0], q[1], -1, -1); for (const [a, b, c] of T) (s > 0) !== flipT ? this.i.push(o + a, o + b, o + c) : this.i.push(o + a, o + c, o + b); }
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (flipT) this.quad(P(a, t0), P(a, t1), P(b, t1), P(b, t0)); else this.quad(P(a, t1), P(a, t0), P(b, t0), P(b, t1)); }
+    return this;
   }
   get verts() { return this.p.length / 3; }
 }
