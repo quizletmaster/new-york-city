@@ -7,9 +7,9 @@ const V3 = THREE.Vector3, { PI, sin, cos, min, max, abs, hypot, exp, atan2, rand
 // crowd: how many of them will shoot at one person at once. cover, flank: how often they think of it. hurt: how hard their rounds hit.
 export const LEVELS = [
   { name: 'Greenhorn', note: 'Slow to notice you, and they miss a lot.', react: 1.0, err: 6.5, settle: 1.5, keep: 0.42, turn: 3.4, burst: [2, 4], rest: [0.75, 1.4], hurt: 0.34, fov: 48, hear: 0.55, head: 0.02, crowd: 1, cover: 0.25, flank: 0, run: 0.84, lead: 0 },
-  { name: 'Drifter', note: 'They take cover, reload behind it and come looking.', react: 0.62, err: 4.2, settle: 1.15, keep: 0.38, turn: 5.0, burst: [3, 6], rest: [0.5, 1.0], hurt: 0.5, fov: 56, hear: 0.8, head: 0.08, crowd: 2, cover: 0.6, flank: 0.2, run: 0.94, lead: 0.5 },
-  { name: 'Veteran', note: 'Quick and careful. They flank, and they cover each other.', react: 0.38, err: 2.7, settle: 0.8, keep: 0.34, turn: 7.5, burst: [4, 8], rest: [0.3, 0.7], hurt: 0.72, fov: 62, hear: 1, head: 0.2, crowd: 3, cover: 0.85, flank: 0.45, run: 1, lead: 0.8 },
-  { name: 'Deadeye', note: 'One mistake is enough.', react: 0.22, err: 1.6, settle: 0.5, keep: 0.30, turn: 11, burst: [5, 11], rest: [0.18, 0.45], hurt: 0.95, fov: 70, hear: 1.25, head: 0.38, crowd: 9, cover: 1, flank: 0.6, run: 1.06, lead: 1 },
+  { name: 'Drifter', note: 'They take cover, reload behind it and come looking.', react: 0.7, err: 5.0, settle: 1.15, keep: 0.38, turn: 5.0, burst: [3, 6], rest: [0.55, 1.1], hurt: 0.42, fov: 56, hear: 0.8, head: 0.08, crowd: 2, cover: 0.6, flank: 0.2, run: 0.94, lead: 0.5 },
+  { name: 'Veteran', note: 'Quick and careful. They flank, and they cover each other.', react: 0.38, err: 3.0, settle: 0.85, keep: 0.34, turn: 7.5, burst: [4, 8], rest: [0.3, 0.7], hurt: 0.62, fov: 62, hear: 1, head: 0.2, crowd: 3, cover: 0.85, flank: 0.45, run: 1, lead: 0.8 },
+  { name: 'Deadeye', note: 'One mistake is enough.', react: 0.22, err: 1.6, settle: 0.5, keep: 0.30, turn: 11, burst: [5, 11], rest: [0.18, 0.45], hurt: 0.86, fov: 70, hear: 1.25, head: 0.38, crowd: 9, cover: 1, flank: 0.6, run: 1.06, lead: 1 },
 ];
 export const HURT = { vk4: 24, kr74: 32, hx9: 19, mv45: 18, nyx9: 26, rv50: 65 }, RELOAD = { vk4: 2.3, kr74: 2.7, hx9: 2.2, mv45: 2.1, nyx9: 1.6, rv50: 1.9 };
 const REACH = { 0: [7, 26], 1: [4, 15], 2: [5, 16] }; // how close each kind of gun likes to be

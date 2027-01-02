@@ -1,8 +1,8 @@
 # Cold Bore
 
-A first-person gun game in the same building as [Dead Stock](../dead-stock/README.md), with nobody in it. Two assault rifles, two SMGs and two pistols to fire, reload, aim and turn over in your hands. There are no enemies, targets or score.
+A first-person team shooter against computer-controlled fighters. Two gangs, the **Lamplighters** and the **Rust Crows**, fight over Tinder Flats, a dead desert town with a shelter underneath it, or over the warehouse from [Dead Stock](../dead-stock/README.md). You pick the sides, the numbers, the guns and how good the others are. You can also walk around alone with all six guns.
 
-It has its own copies of the building's files, so a change here never touches Dead Stock.
+It has its own copies of the warehouse files, so a change here never touches Dead Stock.
 
 ## Run it
 
@@ -12,16 +12,32 @@ There is no build step. Serve the repository folder and open http://localhost:80
 python3 -m http.server 8000
 ```
 
+## Setting up a match
+
+| Choice | Options |
+|---|---|
+| Play | Team fight (everyone comes back, most kills wins), Last team standing (rounds), Walk around (nobody else) |
+| Where | Tinder Flats, The warehouse |
+| How many | 0 to 5 teammates, 1 to 8 enemies |
+| They are | Greenhorn, Drifter, Veteran, Deadeye |
+| Your gun, Sidearm | Any rifle or SMG and either pistol, or all six |
+| They carry, Team carries | Mixed, rifles, SMGs, pistols |
+| First to, Time, Friendly fire | 10 to 50 kills or 1 to 5 rounds, 5 to 15 minutes, off or on |
+
+The level changes how fast the others notice you, how well they aim, how far they hear, and whether they take cover, flank and shoot in turns. It applies to your teammates too. Their figures are in `LEVELS` in `bots.js`.
+
+## Controls
+
 | Key | Does |
 |---|---|
 | W A S D, mouse | Move and look |
 | Left click, right click | Fire, aim |
 | R | Reload. An empty gun also gets its bolt or slide released |
 | 1 to 6, wheel, Q | Pick a gun, next gun, last gun |
-| Tab | The arsenal: drag to turn a gun, scroll to lean in |
+| Shift, C, Space | Run, crouch, jump |
+| Tab | Hold for the scores in a match. Opens the arsenal when you are alone |
 | X | Turn the gun over in your hands |
 | B, F | Fire mode, weapon light |
-| Shift, C | Run, crouch |
 | Esc or P, M | Pause and settings, sound |
 | \` | Frame rate |
 
@@ -49,11 +65,17 @@ All names and makers are invented.
 | `gunshader.js` | Metal, polymer, wood, glass, gloves and muzzle fire |
 | `fx.js`, `trace.js` | Smoke, sparks, brass and holes, and what a bullet hits |
 | `sound.js` | Every sound, made in code |
+| `bots.js` | How one fighter sees, hears, decides, moves and shoots, and the four levels |
+| `match.js` | Teams, where people start, damage, score and rounds |
+| `people.js`, `people/` | The eight characters: skeleton, walking, aiming, falling, and their packed models |
+| `town.js`, `town-map.js`, `town-signs.js`, `scrap.js` | Tinder Flats: its buildings, layout, signs and wrecks |
+| `maps.js` | What each map needs, and what its places are called |
+| `ui.js` | The setup screen, score, names and scoreboard |
 | `main.js`, `input.js`, `index.html` | The game loop, controls and screens |
 | `render.js`, `shaders.js` | The picture: light shafts, haze, glow and grade |
 | `level.js`, `props.js`, `field.js`, `kit.js`, `space.js`, `textures*.js` | The building |
 | `guns/` | Packed models, baked surface maps and hand poses |
-| `tools/` | The Blender scripts that make `guns/` |
+| `tools/` | The Blender scripts that make `guns/` and `people/` |
 
 ## Rebuild a gun
 
@@ -65,6 +87,18 @@ cd arsenal/tools && python export.py vk4 ../guns
 
 `preview.py` renders a quick picture of a gun before you bake it. If you change a grip or foregrip, run `hands.py` again so the fingers close on the new shape.
 
+## Rebuild the characters
+
+Each one is a dressed and armed MakeHuman body from `data/people/`. The first command makes all eight, or only the ones you name. The second makes the simpler guns they hold, and needs the `meshoptimizer` package from npm:
+
+```bash
+cd arsenal/tools && python people.py ../people crow1 lamp1
+```
+
+```bash
+cd arsenal/tools && node far.mjs PATH_TO/meshoptimizer/index.js
+```
+
 ## Thanks
 
-The hands start from the WebXR generic hand in `@webxr-input-profiles/assets` 1.0.20, MIT, Copyright (c) 2019 Amazon ([licence](guns/HAND-LICENSE.txt)). Three.js 0.170.0 comes from cdn.jsdelivr.net.
+The bodies and heads under the gear come from MakeHuman, released under CC0. The hands start from the WebXR generic hand in `@webxr-input-profiles/assets` 1.0.20, MIT, Copyright (c) 2019 Amazon ([licence](guns/HAND-LICENSE.txt)). Three.js 0.170.0 comes from cdn.jsdelivr.net.

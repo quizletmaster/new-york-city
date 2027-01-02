@@ -27,7 +27,7 @@ Handy endings for the address: `?quality=high` for the Sharp picture, `?res=1k`,
 
 The folder `dead-stock/` holds a second, separate game, a first-person escape from a dim storage complex. It has its own [README](dead-stock/README.md).
 
-The folder `arsenal/` holds a third, Cold Bore: six detailed guns to handle and fire in that same building. It has its own [README](arsenal/README.md).
+The folder `arsenal/` holds a third, Cold Bore: a team shooter against bots in a ruined desert town or that same building, with six detailed guns. It has its own [README](arsenal/README.md).
 
 ## What is where
 
