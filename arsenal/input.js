@@ -4,7 +4,7 @@ export class Input {
     this.c = canvas; this.on = on; this.k = {}; this.dx = this.dy = 0; this.stick = { x: 0, y: 0 }; this.live = false; this.speed = 1; this.fire = this.aim = this.press = false; this.hold = true; this.edge = 0;
     const $ = (i) => document.getElementById(i), typing = (e) => e.target.tagName === 'INPUT';
     addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || typing(e)) return; const first = !this.k[e.code]; this.k[e.code] = true; if ((this.live && /^(Arrow|Space)/.test(e.code)) || (e.code === 'Tab' && on.tab())) e.preventDefault(); if (first) on.key(e.code, e); });
-    addEventListener('keyup', (e) => { this.k[e.code] = false; }); addEventListener('blur', () => this.clear());
+    addEventListener('keyup', (e) => { this.k[e.code] = false; on.lift?.(e.code); }); addEventListener('blur', () => this.clear());
     document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === canvas; if (this.locked && !l && this.live) on.unlock(); this.locked = l; });
     addEventListener('mousemove', (e) => { if (!this.live || this.touch) return; const lim = (v) => Math.max(-180, Math.min(180, v)); if (this.locked || this.free) { this.dx += lim(e.movementX) * 0.0021 * this.speed * (this.fine || 1); this.dy += lim(e.movementY) * 0.0021 * this.speed * (this.fine || 1); } this.edge = this.free ? (e.clientX < innerWidth * 0.06 ? -1 : e.clientX > innerWidth * 0.94 ? 1 : 0) : 0; });
     canvas.addEventListener('mousedown', (e) => { if (!this.live || this.touch) return; if (!this.locked && !this.free) { this.lock(); return; } if (e.button === 0) { this.fire = true; this.press = true; } if (e.button === 2) this.aim = this.hold ? true : !this.aim; });
@@ -16,7 +16,7 @@ export class Input {
     const up = (e) => { const q = ids[e.pointerId]; if (!q) return; if (q.left) { this.stick = { x: 0, y: 0 }; st.style.opacity = 0; nub.style.transform = ''; } delete ids[e.pointerId]; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     // the fire button also looks, so you can track while shooting
     const fb = $('tFire'); let fq = null; fb.addEventListener('pointerdown', (e) => { e.preventDefault(); fb.setPointerCapture?.(e.pointerId); fq = { x: e.clientX, y: e.clientY }; this.fire = this.press = true; }); fb.addEventListener('pointermove', (e) => { if (fq) turn(fq, e); }); for (const n of ['pointerup', 'pointercancel']) fb.addEventListener(n, () => { fq = null; this.fire = false; });
-    $('tAim').addEventListener('pointerdown', (e) => { e.preventDefault(); this.aim = !this.aim; $('tAim').classList.toggle('on', this.aim); }); for (const [id, f] of [['tLoad', 'reload'], ['tGuns', 'guns'], ['tDuck', 'duck'], ['tLamp', 'lamp'], ['tPause', 'pause']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); on[f](); });
+    $('tAim').addEventListener('pointerdown', (e) => { e.preventDefault(); this.aim = !this.aim; $('tAim').classList.toggle('on', this.aim); }); for (const [id, f] of [['tLoad', 'reload'], ['tGuns', 'guns'], ['tDuck', 'duck'], ['tJump', 'jump'], ['tLamp', 'lamp'], ['tPause', 'pause']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); on[f](); });
     if (matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches) this.useTouch();
   }
   clear() { this.k = {}; this.fire = this.aim = this.press = false; this.edge = 0; this.dx = this.dy = 0; document.getElementById('tAim').classList.remove('on'); }

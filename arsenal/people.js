@@ -20,7 +20,7 @@ void main() {
   vec4 w = modelMatrix * vec4(p, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const MAN_F = COMMON + /* glsl */`
-uniform sampler2D uNoise, uBump, uSkin, uSkinN; uniform vec3 uTint[72]; uniform float uGrime, uSeed, uFade, uHot;
+uniform sampler2D uNoise, uBump, uSkin, uSkinN; uniform vec3 uTint[72]; uniform float uGrime, uSeed, uFade, uHot; uniform vec3 uVary;
 varying vec3 vP, vN, vL, vG; varying vec2 vT; varying vec2 vO; flat varying ivec2 vK;
 ` + BRDF + /* glsl */`
 void main() {
@@ -28,10 +28,10 @@ void main() {
   // a flat pattern laid on whichever side of the rest pose faces out, so it stays with the body
   vec3 a = abs(vG); vec2 q; vec3 T, B; q = a.y > a.x && a.y > a.z ? vL.xz : a.x > a.z ? vL.zy : vL.xy; vec3 dx = dFdx(vP), dy = dFdy(vP); vec2 qx = dFdx(q), qy = dFdy(q); float dt = qx.x * qy.y - qy.x * qx.y; dt = abs(dt) < 1e-12 ? 1e-12 : dt; T = normalize((dx * qy.y - dy * qx.y) / dt); B = normalize((dy * qx.x - dx * qy.x) / dt); T = normalize(T - N * dot(T, N)); B = normalize(B - N * dot(B, N));
   vec4 A = texture2D(uNoise, q * 1.9 + uSeed), D = texture2D(uNoise, q * 9. + uSeed), F = texture2D(uNoise, q * 31.); vec4 bm = texture2D(uBump, q * 11.) * 2. - 1.; float near = clamp(1.4 - dist * .16, 0., 1.), ao = mix(.16, 1., vO.x), edge = clamp((vO.y - .5) * 2.4, 0., 1.), crease = clamp((.5 - vO.y) * 2., 0., 1.);
-  vec3 al = tint, em = vec3(0.); float ro = .8, me = 0., sss = 0.; vec2 b = vec2(0.); vec4 t = texture2D(uSkin, vT); vec3 tx = t.rgb * t.rgb;
+  vec3 al = tint, em = vec3(0.); if (k == 0 || k == 3) al *= uVary; float ro = .8, me = 0., sss = 0.; vec2 b = vec2(0.); vec4 t = texture2D(uSkin, vT); vec3 tx = t.rgb * t.rgb;
   if (k <= 2) {
     vec3 nm = texture2D(uSkinN, vT).xyz * 2. - 1.; vec2 ux = dFdx(vT), uy = dFdy(vT); float du = ux.x * uy.y - uy.x * ux.y; if (abs(du) > 1e-12 && k != 2) { vec3 t1 = normalize((dx * uy.y - dy * ux.y) / du), b1 = normalize((dy * ux.x - dx * uy.x) / du); N = normalize(N * max(nm.z, .2) + (t1 - N * dot(t1, N)) * nm.x * 1.1 + (b1 - N * dot(b1, N)) * nm.y * 1.1); }
-    if (k == 0) { float l = dot(tx, vec3(.3, .6, .1)); al = mix(tx * .5, vec3(l), .75) * 2.1; al = tint * clamp(.28 + al * 2.6, .25, 1.35) * (.72 + .5 * A.r); float wv = sin(q.x * 2600.) * sin(q.y * 2600.); al *= 1. + .12 * wv * near * clamp(1.2 - fwidth(q.x) * 1400., 0., 1.); b = bm.xy * .14; ro = .92; }
+    if (k == 0) { float l = dot(tx, vec3(.3, .6, .1)); al = mix(tx * .5, vec3(l), .75) * 2.1; al = tint * uVary * clamp(.28 + al * 2.6, .25, 1.35) * (.72 + .5 * A.r); float wv = sin(q.x * 2600.) * sin(q.y * 2600.); al *= 1. + .12 * wv * near * clamp(1.2 - fwidth(q.x) * 1400., 0., 1.); b = bm.xy * .14; ro = .92; }
     else if (k == 1) { al = tx * vec3(.94, .86, .80); al *= .86 + .2 * A.g; sss = 1.; ro = .50 + .14 * D.r; float gr = smoothstep(.45, .75, A.r * .6 + D.g * .45); al = mix(al, al * vec3(.42, .36, .30), gr * .75 * uGrime); ro = mix(ro, .75, gr * .6); }
     else { if (t.a < .38 + .2 * (ig - .5)) discard; al = tx * .75; ro = .5; }
   } else if (k == 3) { vec2 w = q * 1500.; float fd = near * clamp(1.3 - fwidth(w.x) * .6, 0., 1.), wv = sin(w.x) * sin(w.y); al *= (.74 + .48 * A.r) * (1. + .22 * wv * fd); al = mix(al, al * 1.5 + .012, edge * .5 * D.r); b = bm.xy * .22 + bm.zw * .1; ro = .93; }
@@ -73,7 +73,7 @@ export const LOOKS = { crow: ['crow1', 'crow3', 'crow4', 'crow2'], lamp: ['lamp1
 const kits = new Map(); let arms = null;
 export async function loadPeople(R, names, sharp) {
   arms ||= await file('people/guns.txt').then((h) => { h.by = Object.fromEntries(h.guns.map((g, i) => [g.id, { ...g, geo: h.geo[i] }])); return h; });
-  await Promise.all(names.map(async (n) => { if (kits.has(n)) return; const h = await file(`people/${n}.txt`); const key = h.skin; if (!pics.has(key)) pics.set(key, Promise.all([pic(`people/${key}.webp`, !sharp), pic(`people/${key}_n.webp`, !sharp)])); const [a, b] = await pics.get(key); kits.set(n, setup(R, h, a, b)); }));
+  await Promise.all(names.map(async (n) => { const old = kits.get(n); if (old && (old.sharp || !sharp)) return; const h = old || await file(`people/${n}.txt`), skin = h.skin, key = skin + (sharp ? '+' : ''); if (!pics.has(key)) pics.set(key, Promise.all([pic(`people/${skin}.webp`, !sharp), pic(`people/${skin}_n.webp`, !sharp)])); const [a, b] = await pics.get(key); if (old) { old.maps = [a, b]; old.sharp = true; } else { const k = setup(R, h, a, b); k.sharp = !!sharp; kits.set(n, k); } }));
 }
 const tints = (p) => { const t = p.map((c) => new V3(...c)); while (t.length < 72) t.push(new V3(1, 1, 1)); return t; };
 let gunMat = null, gunDepth = null;
@@ -94,10 +94,10 @@ const UP = { 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 3, 7: 6, 8: 7, 9: 7, 10: 8, 11: 3,
 export class Person {
   constructor(R, name) {
     const h = this.h = kits.get(name); this.R = R; this.name = name; this.q = Array.from({ length: NB }, () => new Q()); this.p = Array.from({ length: NB }, () => new V3()); this.m = Array.from({ length: NB }, () => new M4()); this.root = new M4(); this.seed = random() * 7;
-    const box = { uMin: v(new V3(...h.min)), uSize: v(new V3(h.max[0] - h.min[0], h.max[1] - h.min[1], h.max[2] - h.min[2])) }; this.u = { uSkin: v(h.maps[0]), uSkinN: v(h.maps[1]), uTint: v(h.tint), uBones: v(this.m), uGrime: v(0.9), uSeed: v(this.seed), uFade: v(1), uHot: v(0), ...box };
+    const box = { uMin: v(new V3(...h.min)), uSize: v(new V3(h.max[0] - h.min[0], h.max[1] - h.min[1], h.max[2] - h.min[2])) }; this.u = { uSkin: v(h.maps[0]), uSkinN: v(h.maps[1]), uTint: v(h.tint), uBones: v(this.m), uGrime: v(0.9), uSeed: v(this.seed), uVary: v(new V3(r(0.82, 1.18), r(0.84, 1.14), r(0.82, 1.16)).multiplyScalar(r(0.85, 1.15))), uFade: v(1), uHot: v(0), ...box };
     const mat = new THREE.ShaderMaterial({ uniforms: { ...R.u, ...this.u }, vertexShader: MAN_V, fragmentShader: MAN_F, defines: { SKIN: 1, TAPS: 2 }, side: THREE.DoubleSide }), dep = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: DEPTH_V, fragmentShader: DEPTH_F, defines: { SKIN: 1 }, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 2 }); dep.colorWrite = false;
     this.g = new THREE.Group(); this.g.matrixAutoUpdate = false; this.mesh = new THREE.Mesh(h.geo[0], mat); this.mesh.frustumCulled = false; this.mesh.userData.depth = dep; this.g.add(this.mesh); this.ball = new THREE.Sphere(new V3(), 1.3);
-    const gb = { uMin: v(new V3(...arms.min)), uSize: v(new V3(...arms.max).sub(new V3(...arms.min))) }; gunMat ||= new THREE.ShaderMaterial({ uniforms: { ...R.u, uSkin: v(h.maps[0]), uSkinN: v(h.maps[1]), uTint: v(tints(arms.palette)), uGrime: v(0.35), uSeed: v(0.3), uFade: v(1), uHot: v(0), ...gb }, vertexShader: MAN_V, fragmentShader: MAN_F, defines: { TAPS: 2 }, side: THREE.DoubleSide }); gunDepth ||= new THREE.ShaderMaterial({ uniforms: gunMat.uniforms, vertexShader: DEPTH_V, fragmentShader: DEPTH_F, side: THREE.DoubleSide }); gunDepth.colorWrite = false;
+    const gb = { uMin: v(new V3(...arms.min)), uSize: v(new V3(...arms.max).sub(new V3(...arms.min))) }; gunMat ||= new THREE.ShaderMaterial({ uniforms: { ...R.u, uSkin: v(h.maps[0]), uSkinN: v(h.maps[1]), uTint: v(tints(arms.palette)), uGrime: v(0.35), uSeed: v(0.3), uVary: v(new V3(1, 1, 1)), uFade: v(1), uHot: v(0), ...gb }, vertexShader: MAN_V, fragmentShader: MAN_F, defines: { TAPS: 2 }, side: THREE.DoubleSide }); gunDepth ||= new THREE.ShaderMaterial({ uniforms: gunMat.uniforms, vertexShader: DEPTH_V, fragmentShader: DEPTH_F, side: THREE.DoubleSide }); gunDepth.colorWrite = false;
     this.gun = new THREE.Mesh(arms.by.vk4.geo, gunMat); this.gun.matrixAutoUpdate = false; this.gun.frustumCulled = false; this.gun.userData.depth = gunDepth; this.g2 = new THREE.Group(); this.g2.add(this.g, this.gun); R.men.add(this.g2); this.reset();
   }
   reset() { Object.assign(this, { ph: random(), move: 0, hip: 0, lx: 0, lz: 0, crouch: 0, ready: 0, run: 0, kick: 0, kickA: 0, flinch: 0, fx: 0, fz: 0, reload: 0, turn: 0, lastYaw: null, rag: null, lodT: 0, air: 0, throwT: 0, steps: 0 }); this.u.uFade.value = 1; this.g2.visible = true; }
@@ -171,6 +171,8 @@ export class Person {
     for (const [a, b, c, ba] of [[P.thL, P.caL, P.foL, P.baL], [P.thR, P.caR, P.foR, P.baR]]) { p[a].copy(pt(G.ids.indexOf(a))); turn(a, a, b); this.put(b); turn(b, b, c); this.put(c); R0[c].slerp(q1.copy(q[b]), 0.08); q[c].copy(R0[c]); q[ba].copy(q[c]); this.put(ba); } this.build(); this.ball.center.copy(pt(1));
     const g = this.loose; if (!g.rest) { g.v.y -= 9.8 * dt; g.p.addScaledVector(g.v, dt); const w = g.w.length(); if (w > 0.01) g.q.premultiply(q1.setFromAxisAngle(t1.copy(g.w).divideScalar(w), w * dt)); const f = S.floor(g.p.x, g.p.z, g.p.y + 0.3, 0.02) + 0.025; if (g.p.y < f) { g.p.y = f; if (abs(g.v.y) > 1.2) this.onDrop?.(g.p); g.v.y *= -0.25; g.v.x *= 0.55; g.v.z *= 0.55; g.w.multiplyScalar(0.4); g.n = (g.n || 0) + 1; } if (g.n) { const e = new V3(1, 0, 0).applyQuaternion(g.q), to = new V3(0, e.y >= 0 ? 1 : -1, 0); g.q.premultiply(q1.setFromUnitVectors(e, to).slerp(q2.identity(), exp(-dt * 14))); } if (g.n > 3 || G.t > 4) g.rest = true; this.gun.matrix.compose(g.p, g.q, ONE); this.gun.matrixWorldNeedsUpdate = true; }
   }
+  // out of sight: keep the shadow, skip the rest
+  seen(on) { this.mesh.userData.off = !on; this.gun.userData.off = !on; this.mesh.userData.low = this.h.geo[1]; }
   // finer body up close, coarse one further off
   lod(d) { const g = this.h.geo[d < (this.R.name === 'high' ? 13 : 7.5) ? 0 : 1]; if (this.mesh.geometry !== g) this.mesh.geometry = g; }
 }
