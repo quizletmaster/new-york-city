@@ -1,5 +1,5 @@
 // Sky Unit: a police helicopter chase through the city of Croc About Town.
-// Step 1 of 6: flying, one getaway car, the spotlight, winning and losing.
+// Steps 1 and 2 of 6: flying, one getaway car, the spotlight, winning and losing, and a city that looks right from the air.
 import * as THREE from 'three';
 import {createCity} from '../city.js';
 import {Air} from './air.js';
@@ -7,6 +7,8 @@ import {Getaway, starts} from './car.js';
 import {Heli, Eye} from './heli.js';
 import {AV, ST} from './roads.js';
 import {hud} from './hud.js';
+import {View} from './view.js';
+import {clearAir, sameAir, outskirts} from './far.js';
 const {min, max, abs, hypot, atan2, random} = Math, $ = s => document.querySelector(s), qs = new URLSearchParams(location.search);
 
 const FILL = 25, DRAIN = 60, LOSE = 10, REACH = 70, FAR = 130; // seconds to fill and to drain the bar, seconds out of sight, metres of the light, metres you can see
@@ -75,20 +77,14 @@ function rules(dt) {
 }
 
 // ---------------------------------------------------------------- room for the helicopter: what nobody can see is not drawn (normal quality)
-// Small things in far streets: from low down houses stand before them, from high up they are specks in the haze. In very full views the distance shrinks.
-const low = []; let lk = 1, tight = 1, box = null;
-function save(dt) {
-  if ((lk += dt) < .2) return; lk = 0; const p = cam.position, n = renderer.info.render.triangles; tight = min(1, max(.5, tight + (n > 480000 ? -.12 : n > 465000 ? -.05 : n < 440000 ? .03 : 0)));
-  const R = (160 + 2.2 * max(0, p.y - 20)) * tight; for (const o of low) o.m.layers.mask = hypot(o.x - p.x, o.z - p.z) - o.r > R ? 0 : 1;
-  if (box && hypot(box.x - focus.x, box.z - focus.z) > 8) shadowBoxes();
-}
+let box = null;
+function save() { if (box && hypot(box.x - focus.x, box.z - focus.z) > 8) shadowBoxes(); }
 // The city throws the shadows of houses with plain boxes. Only boxes whose shadow can reach the car are needed, and only in the shadow picture
 function shadowBoxes() {
   const s = g.city.sun, dx = s.position.x - s.target.position.x, dy = s.position.y - s.target.position.y, dz = s.position.z - s.target.position.z, h = hypot(dx, dz), far = h / max(.05 * h, dy), I = box.g.index.array, F = [0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0]; let n = 0; box.x = focus.x; box.z = focus.z;
   g.city.buildings.forEach((b, i) => { const x = max(b[0] - focus.x, focus.x - b[3], 0), z = max(b[2] - focus.z, focus.z - b[5], 0); if (hypot(x, z) < 34 + b[4] * far) for (const k of F) I[n++] = i * 8 + k; }); box.n = n; box.g.index.needsUpdate = true;
 }
 function thin(city) {
-  const b = new THREE.Box3; city.group.traverse(m => { if (!m.isMesh || !m.frustumCulled || m.material.transparent) return; b.setFromObject(m); const r = hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2; if (b.max.y < 13 && r > .5 && r < 32) low.push({m, x: (b.max.x + b.min.x) / 2, z: (b.max.z + b.min.z) / 2, r}); });
   const old = city.group.getObjectByName('shadow proxy'); if (!old) return;
   const P = []; for (const q of city.buildings) { const [x0, y0, z0, x1, y1, z1] = [q[0] + .35, q[1] - .1, q[2] + .35, q[3] - .35, q[4] - .05, q[5] - .35]; P.push(x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1); }
   const G = new THREE.BufferGeometry; G.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); G.setIndex(new THREE.BufferAttribute(new Uint16Array(city.buildings.length * 36), 1).setUsage(THREE.DynamicDrawUsage)); G.setDrawRange(0, 0);
@@ -103,10 +99,10 @@ export function step(dt) {
   if (heli.land) Object.assign(g.parked, {x: heli.pos.x, z: heli.pos.z, fx: -Math.sin(heli.yaw), fz: -Math.cos(heli.yaw)}); else { const l = city.traffic.extra, i = l.indexOf(g.parked); if (i >= 0) l.splice(i, 1); }
   if (s !== 'title') eye.update(dt, heli, heli.land ? null : g.lost < 3 ? g.last : null);
   heli.shine(dt, car, g.lit); car.mark.material.color.set(g.lit ? '#ffe45c' : '#ff1f8f'); car.mark.visible = g.state !== 'over' || g.end === 'won';
-  focus.x = car.x; focus.z = car.z; city.update(dt, cam, focus); if (tier === 'low') save(dt);
+  focus.x = car.x; focus.z = car.z; city.update(dt, cam, focus); sameAir(scene, city); g.view.update(dt); if (tier === 'low') save();
   if (g.state !== 'title') { hud.play(g); hud.arrow(g, cam, V); if ((mk += dt) > .05) { mk = 0; hud.mini(g); } }
 }
-export function draw() { renderer.info.reset(); renderer.render(scene, cam); }
+export function draw() { renderer.info.reset(); renderer.render(scene, cam); if (g.view) g.view.drawn(renderer.info.render.triangles); }
 
 let last = 0, fa = 0, fn = 0, slow = 0, warm = 0;
 function frame(now) {
@@ -115,13 +111,13 @@ function frame(now) {
 }
 
 (async () => {
-  size(); createCity.smallArt = matchMedia('(pointer:coarse)').matches && min(screen.width, screen.height) < 900;
+  size(); clearAir(); createCity.keepGeo = true; createCity.smallArt = matchMedia('(pointer:coarse)').matches && min(screen.width, screen.height) < 900;
   const city = g.city = await createCity(scene, renderer, tier, (p, l) => hud.progress(p * .97, l === 'Ready' ? 'Starting the rotor' : l)); cam.far = city.recommended.far; cam.updateProjectionMatrix(); city.liveShadows = 'always';
-  if (tier === 'low') thin(city);
+  g.view = new View(city, cam, {high: tier === 'high'}); g.outer = outskirts(city, g.view); if (tier === 'low') thin(city);
   const air = g.air = new Air(city, renderer); g.heli = new Heli(air, scene, renderer, tier === 'high'); g.car = new Getaway(city, scene); g.eye = new Eye(cam, air); hud.plan(city);
   // places for an emergency landing: the middle of every avenue and street, well away from the junctions
   g.pads = []; const clear = (x, z) => !AV.some(a => ST.some(s => abs(x - a) < 17 && abs(z - s) < 17)) && hypot(x - 115, z + 109) > 46; for (const a of AV) for (let z = -285; z < 90; z += 4) if (clear(a, z)) g.pads.push({x: a, z}); for (const s of ST) for (let x = -88; x < 320; x += 4) if (clear(x, s) && !(s === 0 && x > 115 && x < 230)) g.pads.push({x, z: s});
   g.parked = {hl: 5.5, hw: 2.4, v: 0, x: 0, z: 0, fx: 0, fz: 1, id: -2, path: null};
-  place(); g.state = 'title'; Object.assign(g, {THREE, renderer, scene, cam, step, draw, begin, keys, hud}); step(.016); step(.016); draw(); hud.title(begin);
+  place(); g.state = 'title'; Object.assign(g, {THREE, renderer, scene, cam, step, draw, begin, keys, hud}); step(.016); g.view.release(renderer, scene); step(.016); draw(); hud.title(begin);
   if (!qs.get('manual')) requestAnimationFrame(frame); window.ready = true;
 })().catch(e => { console.error(e); hud.progress(0, 'Could not start: ' + e.message); });
