@@ -36,6 +36,7 @@ function fBlock(C,o={}){const P=fOutline(C),k=polyArea(P)>0?1:-1,n=P.length,I=in
   const bare=(a,b)=>o.shore&&o.shore((a[0]+b[0])/2,(a[1]+b[1])/2);
   for(let i=0;i<n;i++){const a=P[(i+n-1)%n],b=P[i];if(b[2]){fCurb(a,b,k,1);const l=hypot(b[0]-a[0],b[1]-a[1]),N=[-(b[1]-a[1])/l*k,(b[0]-a[0])/l*k],q=s=>[s[0]+N[0]*FRP.d,s[1]+N[1]*FRP.d];out.push(q(a),q(b));fRamp(a,b,N)}else if(!bare(a,b))fCurb(a,b,k);out.push(I[i])}
   const m=o.m||MAT.sidewalk;flatPoly(o.G||FG.walk,out,(o.holes||[]).map(h=>typeof h[0]==='number'?rectP(...h):h),0,m);return P}
+const QUAYD=[-759.8,664.8,-556,781.4]; // the quay's own floor; a cut-out has to stay inside the edge of its block or the cutter fills it
 const fFill=(h,m,y=0,G=FG.soft,uv)=>flatPoly(G,typeof h[0]==='number'?rectP(...h):h,0,y,m,uv);
 // ---- the whole floor of the far side
 function farGround(){FG={road:new Geo,walk:new Geo,soft:new Geo,curb:new Geo};FBLOCK.length=FRAMPS.length=FHILL.length=0;const A=MAT.asphalt,Q=(x0,z0,x1,z1)=>FG.road.quad([x0,RY,z1],[x1,RY,z1],[x1,RY,z0],[x0,RY,z0],A);
@@ -49,7 +50,7 @@ function farGround(){FG={road:new Geo,walk:new Geo,soft:new Geo,curb:new Geo};FB
   const r=FCR,W=MAT.sidewalk,gs=tint(MAT.grass,'#e6ead0'),grv=MAT.gravel,conc=MAT.concrete,setts=MAT.setts;
   // ---- blocks north of the circle: the container quay, the head of the pier road, the park beside the ramp, the old stores
   const sh=(x,z)=>shoreD(x,z)>-1.2;
-  fBlock([[-760,664.6],[-551,664.6],[-551,785,r,1],[-646,785],[-658,785],[-760,785]],{holes:[[-760,664.6,-556,781.4]],shore:(x,z)=>sh(x,z)||x<-759||z<670});fFill([-760,664.6,-556,781.4],tint(conc,'#c9c6bd'));
+  fBlock([[-760,664.6],[-551,664.6],[-551,785,r,1],[-646,785],[-658,785],[-760,785]],{holes:[QUAYD],shore:(x,z)=>sh(x,z)||x<-759||z<670});fFill(QUAYD,tint(conc,'#c9c6bd'));
   {const k=P=>P;fFill([[-551,664.6],[-539,664.6],[-539,688],[-551,688]],MAT.paver,0,FG.walk);fCurb([-551,688],[-539,688],-1);
    const s0=859,a=ringSide('B','N');fBlock([[-539,688],[-539,664.6],[-468.6,664.6],[-468.6,690],[-418.2,690],brP(s0,19.8),brP(s0,13.4),brP(1046,13.4),{pts:a.pts}],{m:MAT.paver,shore:(x,z)=>sh(x,z)||z<688.5||abs(brW(x,z)-13.4)<.15&&brS(x,z)<1046,holes:[PARKW.lawn]})}
   {const s0=859,a=ringSide('E','B');fBlock([brP(s0,-13.4),brP(s0,-19.8),brP(864,-52),[-293,834],[-279.2,847.6],[-280,851],[-292,851],[-292,894,r,3],[-416,894],{pts:a.pts},brP(1046,-13.4)],{m:MAT.paver,holes:[STORES.yard],shore:(x,z)=>sh(x,z)||abs(brW(x,z)+13.4)<.15&&brS(x,z)<1046});fFill(STORES.yard,setts)}
