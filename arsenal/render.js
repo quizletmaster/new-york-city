@@ -111,8 +111,8 @@ export class Render {
   }
   // People move, so their shadows are drawn again every frame, on a picture of their own
   menShadows() {
-    const r = this.r, on = this.men.visible && this.men.children.length > 0; this.u.uMen.value = on ? 1 : 0; if (!on) return; const swap = [], hide = []; this.men.traverse((o) => { if (!o.isMesh) return; if (o.userData.depth) { swap.push([o, o.material]); o.material = o.userData.depth; } else if (o.visible) { hide.push(o); o.visible = false; } }); const w = this.world.visible; this.world.visible = false; const d = this.dust?.visible; if (this.dust) this.dust.visible = false; const x = [this.dome]; for (const o of x) { if (o.visible) { hide.push(o); o.visible = false; } }
-    r.setRenderTarget(this.manRT); r.clear(); r.render(this.scene, this.skyCam); for (const [o, m] of swap) o.material = m; for (const o of hide) o.visible = true; this.world.visible = w; if (this.dust) this.dust.visible = d;
+    const r = this.r, on = this.men.visible && this.men.children.length > 0; this.u.uMen.value = on ? 1 : 0; if (!on) return; const swap = [], hide = []; this.men.traverse((o) => { if (!o.isMesh) return; if (o.userData.depth) { swap.push([o, o.material]); o.material = o.userData.depth; } else if (o.visible) { hide.push(o); o.visible = false; } });
+    r.setRenderTarget(this.manRT); r.clear(); r.render(this.men, this.skyCam); for (const [o, m] of swap) o.material = m; for (const o of hide) o.visible = true;
   }
   // Photograph the rooms from a few spots. The metal on the guns mirrors these pictures.
   capture(spots) {

@@ -31,6 +31,19 @@ float walkers(vec3 p, vec3 L) {
 // The weapon light: a hot middle and a wide, weak spill
 float cone(float cs) { return smoothstep(.80, .97, cs) * .30 + smoothstep(.945, .992, cs) * .75 + smoothstep(.985, .999, cs) * .7; }`;
 
+// How light leaves a surface, and how soft the edge of a shadow is
+export const BRDF = /* glsl */`
+float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (PI * d * d); }
+vec3 shade(vec3 N, vec3 V, vec3 L, vec3 alb, float ro, vec3 F0) {
+  float nl = dot(N, L); if (nl <= 0.) return vec3(0.); vec3 H = normalize(V + L); float nh = max(dot(N, H), 0.), nv = max(dot(N, V), .05), vh = max(dot(V, H), 0.), a = max(ro * ro, .02), k = (ro + 1.) * (ro + 1.) * .125;
+  vec3 F = F0 + (1. - F0) * pow(1. - vh, 5.); return (alb / PI * (1. - F) + F * min(ggx(nh, a), 60.) / (4. * (nl * (1. - k) + k) * (nv * (1. - k) + k))) * nl;
+}
+float soft(sampler2DShadow m, mat4 M, vec3 p, float r) {
+  float s = 0.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.283; vec3 t = normalize(vec3(M[0][0], M[1][0], M[2][0])), b = normalize(vec3(M[0][1], M[1][1], M[2][1]));
+  for (int i = 0; i < TAPS; i++) { float f = (float(i) + .5) / float(TAPS), q = a + float(i) * 2.4; s += lit(m, M, p + (t * cos(q) + b * sin(q)) * sqrt(f) * r); } return s / float(TAPS);
+}
+`;
+
 export const SURFACE_V = /* glsl */`
 attribute vec3 aC; attribute vec4 aM; attribute vec2 aU, aS;
 varying vec3 vP, vN, vL, vG, vC; varying vec4 vM; varying vec4 vU;
@@ -43,15 +56,7 @@ export const SURFACE_F = COMMON + /* glsl */`
 uniform sampler2D uNoise, uBump, uSigns; uniform vec3 uGlow[44]; uniform float uScale, uExit;
 varying vec3 vP, vN, vL, vG, vC; varying vec4 vM; varying vec4 vU;
 
-float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.) + 1.; return a2 / (PI * d * d); }
-vec3 shade(vec3 N, vec3 V, vec3 L, vec3 alb, float ro, vec3 F0) {
-  float nl = dot(N, L); if (nl <= 0.) return vec3(0.); vec3 H = normalize(V + L); float nh = max(dot(N, H), 0.), nv = max(dot(N, V), .05), vh = max(dot(V, H), 0.), a = max(ro * ro, .02), k = (ro + 1.) * (ro + 1.) * .125;
-  vec3 F = F0 + (1. - F0) * pow(1. - vh, 5.); return (alb / PI * (1. - F) + F * min(ggx(nh, a), 60.) / (4. * (nl * (1. - k) + k) * (nv * (1. - k) + k))) * nl;
-}
-float soft(sampler2DShadow m, mat4 M, vec3 p, float r) {
-  float s = 0.; float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.283; vec3 t = normalize(vec3(M[0][0], M[1][0], M[2][0])), b = normalize(vec3(M[0][1], M[1][1], M[2][1]));
-  for (int i = 0; i < TAPS; i++) { float f = (float(i) + .5) / float(TAPS), q = a + float(i) * 2.4; s += lit(m, M, p + (t * cos(q) + b * sin(q)) * sqrt(f) * r); } return s / float(TAPS);
-}
+` + BRDF + /* glsl */`
 float ign() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 // how far up the wall a place is, whichever storey it belongs to
