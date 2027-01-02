@@ -68,6 +68,8 @@ tile('plate',.6,(x,y,i,o)=>{const q=TS/8,cx=(x/q)|0,cy=(y/q)|0;let u=(x%q)/q-.5,
 tile('noise',4,(x,y,i,o)=>{o[0]=255*F1[i];o[1]=255*F2[i];o[2]=255*(F3[i]*.6+FW[i]*.4);o[3]=255});
 tile('canvas',1.2,(x,y,i,o)=>{const w=((x>>1)+(y>>1))&1,k=.93+w*.04+(F1[i]-.5)*.16+(F2[i]-.5)*.08;o[0]=o[1]=o[2]=255*k;o[3]=60});
 tile('plywood',2.4,(x,y,i,o)=>{const g=at(F2,x*3,y>>2),j=(x%256<2||y%512<2)?.5:1,s=(x%256>8&&x%256<13&&y%64<5)?.55:1,k=(.88+(g-.5)*.18+(F1[i]-.5)*.2)*j*s;o[0]=o[1]=o[2]=255*k;o[3]=70});
+// weathered deck boards, twenty to the tile, with open joints, butt ends and two nails on every joist
+tile('boards',4,(x,y,i,o)=>{const W=TS/20,c=floor(x/W),v=x/W-c,e=(y+floor(hash(c,31)*4)*128)%TS,g=at(F3,x*3+c*53,y>>4),h=hash(c,(y+floor(hash(c,31)*4)*128)%(2*TS)/TS|0,17),gap=v<.07?.30:v<.13?.72:v>.95?.86:1,end=e<1.5?.45:1,q=(y%64),n=q>30&&q<33&&(abs(v-.25)<.05||abs(v-.78)<.05)?.5:1,k=(.90+(h-.5)*.20+(g-.5)*.20+(FW[i]-.5)*.07)*gap*end*n;o[0]=o[1]=o[2]=min(255,236*k);o[3]=60});
 tile('deco',1.5,(x,y,i,o)=>{ // cast metal spandrel: fan and chevrons
   const u=abs(x/TS-.5)*2,v=y/TS,a=Math.atan2(u*.9,1.02-v),r=hypot(u*.9,1.02-v);let h=.5+.5*sin(a*18)*(r<.92&&r>.2?1:0);if(r>=.92)h=.5+.5*sin((v*1.4+u)*26);if(v<.05||v>.96||u>.95)h=1;const k=(.45+.62*h)*(.9+(F2[i]-.5)*.3);o[0]=o[1]=o[2]=236*k;o[3]=160+90*h});
 tile('ribbed',1,(x,y,i,o)=>{const p=x/TS*12,v=p-floor(p),k=(.62+.5*sin(v*PI))*(.92+(F2[i]-.5)*.2+(F1[i]-.5)*.2);o[0]=o[1]=o[2]=240*k;o[3]=170});

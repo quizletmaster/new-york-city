@@ -42,8 +42,9 @@ export class Croc{
       if(l.sw<0&&((moving&&p>duty)||(far>.20*S&&!moving&&!this.legs.some(o=>o!==l&&o.sw>=0))||far>stride*.75+.1)){l.sw=0;l.from.copy(l.w);l.quick=!moving||p<=duty}
       if(l.sw>=0){l.sw+=dt*(l.quick||!moving?4.6:max(rate/(1-duty),3));const u=min(l.sw,1),lead=moving?duty*stride*.5*(s.speed<0?-1:1)*(ga>.5?1.0:1):0,rot=this.turn*.12;_e.x+=n*lead+c*rot*0;_e.z+=c*lead;_e.y=g(_e.x,_e.z);const e=u*u*(3-2*u);l.w.lerpVectors(l.from,_e,e);l.lift=sin(PI*min(u*1.02,1))*(ga>.5?.13:lo>.5?.045:up>.5?.085:.075)*S;l.w.y=max(l.from.y,_e.y)*sin(PI*u)+(l.from.y+(_e.y-l.from.y)*e)*(1-sin(PI*u));l.yaw+=wrap(this.yaw-l.yaw)*e;l.pitch=(.9*(1-u)**1.5-.28*sin(PI*u)*u)*(up>.5?.7:1);if(u>=1){l.sw=-1;l.w.copy(_e);l.lift=0;l.pitch=0;l.quick=false}}
       else l.pitch=moving?.85*ss(duty-.16,duty,p)*ss(0,.3,p):damp(l.pitch,0,10,dt);
+      if(s.afloat)l.w.y=g(l.w.x,l.w.z); // on moving water nothing stays planted
       gy+=l.w.y;if(l.front)gf+=l.w.y/2;else gh+=l.w.y/2}
-    const base=up>.35?gh:(gf+gh)/2;this.bodyY=damp(this.bodyY,base,12,dt);this.pitch=damp(this.pitch,up>.35?0:clamp((gh-gf)/(.56*S),-.7,.7),8,dt);
+    const base=up>.35?gh:(gf+gh)/2;this.bodyY=s.afloat?base:damp(this.bodyY,base,12,dt);this.pitch=damp(this.pitch,up>.35?0:clamp((gh-gf)/(.56*S),-.7,.7),8,dt);
     // --- body
     this.group.position.set(this.pos.x,this.bodyY,this.pos.z);this.group.rotation.y=this.yaw;const br=sin(this.t*1.7),bob=(up>.5?.012:.007)*amp*abs(sin(W))*(1-ga)+ga*.045*sin(W+.6);
     const H=b.hips,yq=1-uE;H.position.copy(H.userData.home);H.position.y+=yq*(-.135*lo+bob+.002*br*(1-amp))+uE*(.128+bob);H.position.z+=uE*(-.02)-0;this.roll=(up>.5?.10*sin(W):.028*sin(W)*(1-ga))*amp;

@@ -62,7 +62,7 @@ export function step(dt){G.time+=dt;const P=G.pl;if(TOUCH)tbs();if(!G.paused){if
     if(G.mode==='drive')G.drive.update(dt,input());else P.update(dt,ui.open||G.mode!=='free'?{x:0,z:0}:input());
     if(!G.room){G.people.update(dt);G.world.update(dt)}else G.room.update&&G.room.update(dt);
     if(!ui.open)G.hunger=max(0,G.hunger-dt*(P.sp>3?.13:.07));for(const f of G.ticks)f(dt);G.goals.update(dt);actions(dt)}
-  if(G.camera)G.camera(dt,cam);else P.camera(dt,cam,true);
+  if(G.camera)G.camera(dt,cam);else P.camera(dt,cam,true);{const n=!G.room&&cam.position.z>112?.14:.08;if(cam.near!==n){cam.near=n;cam.updateProjectionMatrix()}}
   G.shade.update();if(!G.room){G.crowd.update(dt,cam,G.hi);G.people.carryGear();G.wx.umb.carry();G.clock.lights.update(cam);G.city.update(dt,cam,P)}G.snd.update(dt,P,P.up?P.sp:P.sp);ui.bubbles(dt,cam);ui.hud();if((mk+=dt)>.08){mk=0;if(!G.room)MAPUI.mini()}if((sv+=dt)>12){sv=0;if(!G.nosave)save()}}
 export function draw(){renderer.info.reset();renderer.render(G.room?G.room.scene:scene,cam)}
 function frame(now){requestAnimationFrame(frame);const dt=last?(now-last)/1000:0;last=now;if(dt<=0||dt>1.5)return;step(min(dt,.05));draw();fa+=dt;fn++;warm+=dt;if(fa>1){const f=fn/fa,i=renderer.info.render;if(!$('#fps').hidden)$('#fps').textContent=`${f.toFixed(0)} fps\n${i.calls} draw calls\n${(i.triangles/1000|0)}k triangles`;if(warm>6&&!document.hidden){slow=f<38?slow+1:0;if(slow>2){slow=0;if(st<3){st++;size()}else if(tier==='high')G.setTier('low')}}fa=fn=0}}

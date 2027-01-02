@@ -5,7 +5,7 @@ const MAT={},mat=(n,layer,o={})=>MAT[n]={l:L[layer],s:TILES[L[layer]].s,c:hex(o.
 const tint=(m,c,o)=>({...m,c:hex(c),...o}),inn=(m,i=.6)=>({...m,i}),glow=(m,e)=>({...m,e});
 mat('paint','plain',{g:.35});mat('matte','plain');mat('brickRed','brickRed');mat('brickDark','brickDark');mat('brickTan','brickTan');mat('brickWhite','brickWhite',{g:.12});mat('lime','ashlar');mat('rustic','rustic');mat('precast','precast');
 mat('granite','granite',{g:.34});mat('concrete','concrete');mat('metal','metal',{g:.35});mat('steel','steel',{g:.66,m:.38});mat('chrome','plain',{c:'#d9dde0',g:.72,m:.85});mat('brass','steel',{c:'#e2a865',g:.7,m:.72});mat('bronze','steel',{c:'#8d6c4e',g:.6,m:.42});
-mat('iron','metal',{c:'#232323',g:.3});mat('shutter','shutter',{g:.3});mat('wood','wood');mat('tar','tar');mat('tiles','tiles',{g:.4});mat('marble','marble',{g:.45});mat('plate','plate',{g:.35});mat('canvas','canvas');mat('ply','plywood');
+mat('iron','metal',{c:'#232323',g:.3});mat('shutter','shutter',{g:.3});mat('wood','wood');mat('tar','tar');mat('tiles','tiles',{g:.4});mat('marble','marble',{g:.45});mat('plate','plate',{g:.35});mat('canvas','canvas');mat('ply','plywood');mat('boards','boards');
 mat('deco','deco',{c:'#9a9690',g:.4,m:.4});mat('ribbed','ribbed',{g:.3});mat('bark','bark');mat('soil','soil');mat('ceil','ceiling');mat('hex','hexA',{g:.3});mat('rubber','plain',{c:'#1b1b1c',g:.12});mat('dark','plain',{c:'#15171a',g:.1});
 mat('sidewalk','sidewalk');mat('asphalt','asphalt');mat('paver','paver',{g:.12});mat('curb','granite',{c:'#d6d4cf',g:.08});mat('leaf','plain');mat('herring','herring',{g:.1});mat('brown','brownstone');mat('grass','grass');mat('court','court',{g:.08});mat('rock','rock',{g:.5});mat('moss','moss');mat('gravel','gravel');mat('mosaic','mosaic',{g:.5});mat('copper','copper',{g:.3});mat('scales','scales',{g:.2});mat('hedge','hedge');mat('gold','steel',{c:'#ffc658',g:.8,m:.62});mat('verd','copper',{g:.45,m:.1});
 mat('glass','plain',{c:'#dfe8ea',g:1});
@@ -73,7 +73,7 @@ class Geo{
 }
 
 // ================================================================ shaders
-const SUN_DIR=new THREE.Vector3(.55,1.05,.62).normalize(),SUN_COLOR='#fff4e6',SUN_POWER=2.35,HAZE=new THREE.Color('#b9cbdc'),VX={x:-115,z:-311,w:460,d:426},GX={x:115,z:-98,s:452},WX={x:-104,z:-300,w:438,d:404,tk:40}; // boxes covered by the light volume, by the ground shading, and by the map of what lies under a roof (tk: metres of ground that remember tracks)
+const SUN_DIR=new THREE.Vector3(.55,1.05,.62).normalize(),SUN_COLOR='#fff4e6',SUN_POWER=2.35,HAZE=new THREE.Color('#b9cbdc'),VX={x:-115,z:-311,w:460,d:426},GX={x:115,z:-98,s:452},GX2={x:115,z:190},LMAP={x0:-180,z0:98,x1:-650,z1:690,w:740,n:512},WX={x:-104,z:-300,w:438,d:404,tk:40}; // boxes covered by the light volume, by the ground shading, and by the map of what lies under a roof (tk: metres of ground that remember tracks)
 const NV={ny:12,k:3.46}; // the volume of lamp light: twelve layers, thin near the ground, up to 40 m
 const VERT=`
 precision highp sampler2DArray;
@@ -115,6 +115,29 @@ void main(){
   #endif
   gl_Position=projectionMatrix*viewMatrix*w; if(aMat.x>63.5)gl_Position.z-=3.2e-6*gl_Position.w; // pictures win from the wall they hang on, also far away
 }`;
+// ---- out on the water there are no street canyons: the sky is open, lamps are few and known, the bridge throws the only large shadow
+// bridge coordinates (s along, w across), the height of its roadway, and what its deck hides of the sky above a point
+const GLF=v=>{const s=String(v);return/[.e]/.test(s)?s:s+'.'};
+const BRGL=`
+vec2 brSW(vec2 p){vec2 d=p-vec2(${GLF(BR.x)},${GLF(BR.z)});return vec2(d.y-d.x,-d.x-d.y)*.70710678;}
+float brY(float s){s=min(s,${GLF(2*BR.mid)}-s);if(s<8.)return 0.;if(s<50.)return(s-8.)*(s-8.)*.00088095;if(s<250.)return 1.554+(s-50.)*.074;if(s<330.){float u=s-250.;return 16.354+.074*u-.00015*u*u;}float u=s-330.;return 21.314+.05*u-.000125*u*u;}
+float underDeck(vec3 p){vec2 q=brSW(p.xz);if(q.x<0.||q.x>${GLF(BR.len)})return 0.;float h=brY(q.x)-1.-p.y;if(h<0.)return 0.;return smoothstep(17.,9.,abs(q.y)-h*.10)*.84*26./(26.+h*1.5)*smoothstep(0.,1.5,h);}
+`;
+const BAYAIR=`// light of the lanterns along the shore, from a map of the ground; the far shore lies in its lower half
+vec3 shoreLamps(vec3 p,vec3 n){vec2 a=(p.xz-vec2(${GLF(LMAP.x0)},${GLF(LMAP.z0)}))/${GLF(LMAP.w)},b=(p.xz-vec2(${GLF(LMAP.x1)},${GLF(LMAP.z1)}))/${GLF(LMAP.w)};vec2 u;if(a.x>0.&&a.x<1.&&a.y>0.&&a.y<.5)u=a;else if(b.x>0.&&b.x<1.&&b.y>0.&&b.y<.5)u=b+vec2(0.,.5);else return vec3(0.);return texture2D(tL,u).rgb*(.60+.40*n.y)*exp(-max(p.y-4.2,0.)*.34);}
+vec4 openAir(vec3 p,vec3 n){vec4 c=vec4(2.09,2.81,3.96,.80)*mix(.52,1.10,.5+.5*n.y);c*=1.-underDeck(p);return c;}
+`;
+// light of the lamps on the bridge and of the floodlights at its towers, for a surface at p that looks along n
+const BRLAMP=`
+vec3 bridgeLamps(vec3 p,vec3 n){vec2 q=brSW(p.xz);float aw=abs(q.y),m=min(q.x,${GLF(2*BR.mid)}-q.x);if(aw>32.||m<20.)return vec3(0.);float dk=brY(q.x),h=p.y-dk;vec3 e=vec3(0.);
+ vec3 l=vec3((n.z-n.x)*.70710678*(q.x>${GLF(BR.mid)}?-1.:1.),n.y,-(n.x+n.z)*.70710678*(q.y<0.?-1.:1.));
+ if(aw<19.&&h>-.9&&h<9.){float i0=clamp(floor((m-45.)/30.),0.,15.);for(int i=0;i<2;i++){float sl=45.+30.*(i0+float(i));vec3 d=vec3(sl-m,brY(sl)+7.8-p.y,11.8-aw);float r2=dot(d,d);e+=vec3(1.,.78,.54)*104.*max(dot(l,d),0.)/(r2*sqrt(r2)+1.)*smoothstep(-.3,1.2,d.y);d.z=-11.8-aw;r2=dot(d,d);e+=vec3(1.,.78,.54)*104.*max(dot(l,d),0.)/(r2*sqrt(r2)+1.)*smoothstep(-.3,1.2,d.y);}
+  float j=clamp(floor((m-60.)/30.+.5),0.,15.),lf=4.2*smoothstep(20.,140.,m);vec3 d=vec3(60.+30.*j-m,dk+lf+3.3-p.y,1.5-aw);float r2=dot(d,d);e+=vec3(1.,.78,.50)*26.*(max(dot(l,d),0.)+.08*sqrt(r2))/(r2*sqrt(r2)+1.)*smoothstep(-.4,.4,d.y);}
+ float ds=m-${GLF(BR.t1)};if(abs(ds)<14.&&aw<27.){float side=abs(l.x)>.5?1.:.72;vec3 wc=abs(vec3(aw,aw-9.35,aw-17.85));float pools=.50+.62*(exp(-wc.x*wc.x*.07)+exp(-wc.z*wc.z*.07))+.30*exp(-wc.y*wc.y*.05);
+  float up=h>-1.4?exp(-max(h,0.)*.047)*smoothstep(-1.4,2.,h)*pools:exp(-max(p.y+2.,0.)*.055)*(.55+.5*pools)*.8;float crown=.34*smoothstep(33.,46.,h);e+=vec3(1.,.88,.72)*(4.5*up+crown)*side*(n.y>.6?.22:n.y<-.4?1.15:1.);}
+ if(m>${GLF(BR.a0-2)}&&m<${GLF(BR.a1+3)}&&aw>12.)e+=vec3(1.,.74,.44)*2.6*exp(-max(p.y,0.)*.10)*(n.y>.6?.2:1.);
+ return e;}
+`;
 // light shared by every surface of the city
 const LIGHT=`
 precision highp float; precision highp int; precision highp sampler2DArray; precision highp sampler3D; precision highp sampler2DShadow;
@@ -126,6 +149,11 @@ uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uHaze; uniform float uFog; u
 uniform sampler2DShadow tS0; uniform mat4 uSM0; uniform float uSF; uniform vec3 uDay; uniform vec3 uSkyA; uniform float uNight; uniform sampler3D tN; uniform sampler3D tO; uniform vec3 uGlowC; uniform vec3 uSunD; uniform float uWin; uniform float uInn; uniform float uDk;
 // weather: x rain, y falling snow, z how wet things are, w how deep the snow lies (1 = about 18 cm); map of roofs, tracks, middle of the tracks, lightning
 uniform vec4 uWx; uniform sampler2D tC; uniform sampler2D tK; uniform vec4 uKc; uniform float uFl;
+#ifdef BAY
+uniform sampler2D tL; uniform sampler2D tG2; uniform sampler2DShadow tSb; uniform mat4 uSMb;
+${BRGL}
+${BRLAMP}
+#endif
 varying vec2 vUv; varying vec4 vCol; flat varying vec4 vMat; varying vec3 vW; varying vec3 vN; varying vec3 vSC;
 #ifdef USE_SHADOWMAP
  #if NUM_DIR_LIGHT_SHADOWS > 0
@@ -138,27 +166,54 @@ varying vec2 vUv; varying vec4 vCol; flat varying vec4 vMat; varying vec3 vW; va
 float bakedIn(sampler2DShadow m,vec3 s){ if(any(lessThan(s,vec3(.002)))||any(greaterThan(s,vec3(.998))))return 1.;
   s.z-=.00020; float tx=1./float(textureSize(m,0).x); vec2 o=vec2(.85*tx,.35*tx);
   return .25*(texture(m,s+vec3(o.x,o.y,0.))+texture(m,s+vec3(-o.y,o.x,0.))+texture(m,s+vec3(-o.x,-o.y,0.))+texture(m,s+vec3(o.y,-o.x,0.)));}
-float baked(vec3 s){float b=bakedIn(tS,s); if(uSF<1.)b=mix(bakedIn(tS0,(uSM0*vec4(vW+normalize(vN)*.07,1.)).xyz*.5+.5),b,uSF); return b;}
+float baked(vec3 s){
+#ifdef BAY
+ return bakedIn(tSb,(uSMb*vec4(vW+normalize(vN)*.09,1.)).xyz*.5+.5);
+#endif
+ float b=bakedIn(tS,s); if(uSF<1.)b=mix(bakedIn(tS0,(uSM0*vec4(vW+normalize(vN)*.07,1.)).xyz*.5+.5),b,uSF); return b;}
 float sunlit(){
   float s=1.; bool far=true;
   #ifdef USE_SHADOWMAP
    #if NUM_DIR_LIGHT_SHADOWS > 0
    vec3 c=vLC.xyz; vec2 q=abs(c.xy-.5); float e=smoothstep(.40,.48,max(q.x,q.y));
-   if(e<1.&&c.z<1.&&uBake<.5){ float l=tap(c.xy,c.z-uLive.y); if(e<=0.)return l; return mix(l,baked(vSC),e);}
+   if(e<1.&&c.z<1.&&uBake<.5){ float l=tap(c.xy,c.z-uLive.y); 
+    #ifdef BAY
+    l=min(l,baked(vSC));
+    #endif
+    if(e<=0.)return l; return mix(l,baked(vSC),e);}
    #endif
   #endif
   return baked(vSC);}
 // light of the street canyon: colour = sky plus sunshine bounced off walls, a = how much sky is visible
 // light of lamps, signs and shop windows: how much there is and from which side it comes
 vec3 lamps(vec3 p,vec3 n){p+=n*.55;vec3 q=vec3((p.x-(${VX.x}.))/${VX.w}.,log2(1.+max(p.y,0.)*.25)/${NV.k},(p.z-(${VX.z}.))/${VX.d}.);vec3 c=texture(tN,q).rgb;if(c.r+c.g<.0015)return vec3(0.);vec3 d=texture(tO,q).xyz*2.-1.;return c*1.35*(max(dot(n,d),0.)+max(1.-length(d),0.)*.25+.05);}
-vec4 canyon(vec3 p,vec3 n){vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;} // snow throws light back up
+#ifdef BAY
+${BAYAIR}#endif
+vec4 canyon(vec3 p,vec3 n){
+#ifdef BAY
+ {vec4 c=openAir(p,n);vec3 lm=uNight>0.?shoreLamps(p,n)+bridgeLamps(p,n):vec3(0.);float k=p.x<-118.||p.x>348.?1.:smoothstep(104.5,112.,p.z);if(k<1.){vec3 q=p+n*2.4;vec4 v=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c=mix(v,c,k);if(uNight>0.)lm=mix(lamps(p,n),lm,k);}
+ c.rgb=c.rgb*uDay+c.a*uSkyA+lm*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;}
+#endif
+ vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;} // snow throws light back up
 // how much open sky lies straight above: 0 under a roof or an awning. Small things next to a wall count as open when any side of them is
-float openSky(vec3 p,vec3 n,float any){vec2 b=vec2(1./${WX.w}.,1./${WX.d}.),u=(p.xz+n.xz*.22-vec2(${WX.x}.,${WX.z}.))*b;if(u.x<.001||u.y<.001||u.x>.999||u.y>.999)return 1.;
+float openSky(vec3 p,vec3 n,float any){
+#ifdef BAY
+ if(p.z>103.)return 1.-smoothstep(.25,.5,underDeck(p));
+#endif
+ vec2 b=vec2(1./${WX.w}.,1./${WX.d}.),u=(p.xz+n.xz*.22-vec2(${WX.x}.,${WX.z}.))*b;if(u.x<.001||u.y<.001||u.x>.999||u.y>.999)return 1.;
  vec2 e=vec2(.23,.09)*b.x,f=vec2(-.09,.23)*b.y;vec4 s=vec4(texture2D(tC,u+e).r,texture2D(tC,u-e).r,texture2D(tC,u+vec2(-e.y,f.y)).r,texture2D(tC,u+vec2(e.y,-f.y)).r)-4.;s=1.-smoothstep(vec4(.10),vec4(.26),s-p.y);return mix(dot(s,vec4(.25)),max(max(s.x,s.y),max(s.z,s.w)),any);}
-float leaves(vec3 p){vec2 u=(p.xz-vec2(${WX.x}.,${WX.z}.))/vec2(${WX.w}.,${WX.d}.);vec2 t=textureLod(tC,u,0.).rg;return smoothstep(1.2,2.,t.g-4.-p.y)*step(t.r-4.,p.y+.5);}
+float leaves(vec3 p){
+#ifdef BAY
+ return 0.;
+#endif
+ vec2 u=(p.xz-vec2(${WX.x}.,${WX.z}.))/vec2(${WX.w}.,${WX.d}.);vec2 t=textureLod(tC,u,0.).rg;return smoothstep(1.2,2.,t.g-4.-p.y)*step(t.r-4.,p.y+.5);}
 float track(vec2 p){vec2 d=abs(p-uKc.xy);float f=1.-smoothstep(16.5,19.,max(d.x,d.y));return f<=0.?0.:f*texture2D(tK,p*uKc.z).r;}
 // the roadway: x distance to the lines where wheels run, y distance to the curb
-vec2 lanes(vec2 p){float ax=abs(p.x-115.*clamp(floor(p.x/115.+.5),0.,2.)),az=min(abs(p.y),min(abs(p.y+109.),abs(p.y+207.))),r=length(p-vec2(115.,-109.)),d=9.,e=9.;bool A=ax<9.2,S=az<5.2;
+vec2 lanes(vec2 p){
+#ifdef BAY
+ {vec2 q=brSW(p);float w=abs(q.y);if(q.x>6.||p.y>117.)return vec2(min(abs(abs(w-5.6)-.78),abs(abs(w-9.4)-.78)),13.-w);return vec2(abs(abs(p.y-111.6)-.78),min(p.y-104.,116.-p.y));}
+#endif
+ float ax=abs(p.x-115.*clamp(floor(p.x/115.+.5),0.,2.)),az=min(abs(p.y),min(abs(p.y+109.),abs(p.y+207.))),r=length(p-vec2(115.,-109.)),d=9.,e=9.;bool A=ax<9.2,S=az<5.2;
  if(r<36.2&&r>25.8){d=abs(abs(r-33.4)-.78);if(!A&&!S)e=min(36.-r,r-26.);}else{if(A)d=min(abs(abs(ax-1.6)-.78),abs(abs(ax-4.9)-.78));if(S)d=min(d,abs(az-.78));e=A&&S?9.:A?9.-ax:S?5.-az:9.;}return vec2(d,e);}
 // rings that raindrops draw on standing water
 vec2 rings(vec2 p){vec2 g=vec2(0.);for(int i=0;i<3;i++){float f=float(i);vec2 q=p*(3.3+f*1.1)+f*17.3,c=floor(q);vec3 h=fract(sin(vec3(dot(c,vec2(127.1,311.7)),dot(c,vec2(269.5,183.3)),dot(c,vec2(419.2,371.9))))*43758.5453);float t=uTime*(1.25+f*.2)+h.z*7.,k=floor(t);t-=k;h.xy=fract(h.xy+k*vec2(.618,.382));vec2 d=q-c-.32-.36*h.xy;float r=length(d),w=r-t*.30;g+=d/(r+.001)*sin(w*60.)*smoothstep(.055,.0,abs(w))*(1.-t)*(1.-t);}return g;}
@@ -242,11 +297,17 @@ void main(){
   float nl=max(dot(N,uSun),0.), sh=nl>0.?sunlit():0.;
   vec4 cn=canyon(vW,N); vec3 amb=cn.rgb*(.86+.2*N.y);
   #if defined(GROUND)||defined(OVER)
+    #ifdef BAY
+    if(vW.y<.05&&N.y>.5){vec2 gu=(vW.xz-vec2(${GX2.x}.,${GX2.z}.))/${GX.s}.+.5;if(gu.x>0.&&gu.y>0.&&gu.x<1.&&gu.y<1.)ao*=texture2D(tG2,gu).r;}
+    #else
     if(vW.y<.02&&N.y>.5)ao*=texture2D(tG,(vW.xz-vec2(${GX.x}.,${GX.z}.))/${GX.s}.+.5).r;
+    #endif
   #endif
   amb*=1.-cov*.50*(1.-N.y); // on snow the light from above shows every slope
   #ifndef GROUND
+    #ifndef BAY
     if(abs(N.y)<.5)ao*=mix(.66,1.,smoothstep(-.15,1.1,vW.y));
+    #endif
   #endif
   float w=vMat.w; vec3 em=vec3(0.);
   if(w>=127.5){ // indoors: steady warm light, no sky
@@ -377,7 +438,7 @@ void main(){vec3 d=normalize(vD);float h=max(d.y,0.);vec3 c=mix(uSkyM,uSkyZ,smoo
   // a closed ceiling of cloud, darker and lighter in slow folds
   if(uOv>0.){vec2 q=u*.105+uTime*vec2(.00055,.0003);vec4 e=texture(tT,vec3(q,float(${'NOISE'}))),f=texture(tT,vec3(q*2.7+e.rg*.12+uTime*.0004,float(${'NOISE'}))),g=texture(tT,vec3(q*7.3+f.rg*.08,float(${'NOISE'})));float m=e.r*.52+f.g*.33+g.g*.15;vec3 z=uGrey*mix(.80,1.14,smoothstep(.28,.74,m))*mix(1.,.90,smoothstep(.2,.9,d.y));z=mix(uHaze,z,smoothstep(.03,.34,d.y));float cl=smoothstep(.62-uOv*.75,.92-uOv*.72,m);c=mix(c,z+uFl*(.5+m),cl*smoothstep(.0,.12,uOv));}}
  // far skyline, only a silhouette in the haze
- float an=atan(d.x,d.z)*95.;float i=floor(an);float r=fract(sin(i*12.9898)*43758.5453),r2=fract(sin(floor(an*.31)*78.233)*24634.6345);float top=.012+.045*r*r+.06*r2*r2*step(.35,r);float in_=smoothstep(top+.0008,top-.0008,d.y)*step(-.02,d.y);vec3 sk=mix(uHaze,uSil,.34);if(uWin>0.){vec2 w=vec2(an*11.,d.y*620.),wi=floor(w),wf=fract(w);float on=step(1.-uWin*.75,fract(sin(dot(wi,vec2(12.9898,78.233))+r*9.)*43758.5453))*step(.22,wf.x)*step(.25,wf.y);sk+=vec3(.42,.31,.17)*on*(.35+.65*r2);}c=mix(c,sk,in_);
+ float an=atan(d.x,d.z)*95.;float i=floor(an);float r=fract(sin(i*12.9898)*43758.5453),r2=fract(sin(floor(an*.31)*78.233)*24634.6345);float top=.012+.045*r*r+.06*r2*r2*step(.35,r);top*=1.-.74*smoothstep(-.15,.5,d.z/length(d.xz));float in_=smoothstep(top+.0008,top-.0008,d.y)*step(-.02,d.y);vec3 sk=mix(uHaze,uSil,.34);if(uWin>0.){vec2 w=vec2(an*11.,d.y*620.),wi=floor(w),wf=fract(w);float on=step(1.-uWin*.75,fract(sin(dot(wi,vec2(12.9898,78.233))+r*9.)*43758.5453))*step(.22,wf.x)*step(.25,wf.y);sk+=vec3(.42,.31,.17)*on*(.35+.65*r2);}c=mix(c,sk,in_);
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>

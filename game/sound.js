@@ -16,7 +16,7 @@ export class GameSound{
   gasp(){const f=rand(420,700);this.tone(f,.10,.22,{type:'sawtooth',to:f*1.7,a:.02});this.tone(f*1.7,.09,.35,{type:'sawtooth',to:f*1.1,at:.2,a:.02})}
   whistle(){for(let i=0;i<2;i++){this.tone(2300,.10,.28,{type:'square',at:i*.34,to:2450});this.tone(2380,.06,.28,{at:i*.34})}}
   net(){this.hiss(700,.8,.35,.3,{to:2600});this.tone(120,.4,.2,{to:60,at:.25})}
-  splash(){this.hiss(900,.5,.5,.5,{to:300});this.hiss(3000,.6,.16,.7,{at:.05})}
+  splash(v=0){this.hiss(900,.5,.5+.3*v,.5+.5*v,{to:300});this.hiss(3000,.6,.16+.12*v,.7+.5*v,{at:.05});if(v>.5)this.tone(95,.5*v,.3,{to:38})}
   good(){[523,659,784,1047].forEach((f,i)=>this.tone(f,.13,.35,{at:i*.09}))}
   bad(){[330,277,220].forEach((f,i)=>this.tone(f,.13,.3,{at:i*.14,type:'square'}))}
   tick(){this.tone(900,.07,.05,{type:'square'})}
@@ -27,5 +27,5 @@ export class GameSound{
   horn(){for(const f of[392,494])this.tone(f,.13,.4,{type:'sawtooth'})}
   // sounds that go on: an engine, a siren, water from a hose, fire
   loop(n,on,o={}){if(!this.ok)return;let L=this.loops[n];if(!on){if(L){L.g.gain.setTargetAtTime(0,this.A.currentTime,.08)}return}const A=this.A;if(!L){const g=A.createGain();g.gain.value=0;g.connect(this.M);L={g};if(n==='engine'){const a=A.createOscillator(),b=A.createOscillator(),f=A.createBiquadFilter();a.type='sawtooth';b.type='square';f.type='lowpass';f.frequency.value=320;a.connect(f);b.connect(f);f.connect(g);a.start();b.start();L.a=a;L.b=b;L.f=f}else if(n==='siren'){const a=A.createOscillator(),f=A.createBiquadFilter();a.type='square';f.type='lowpass';f.frequency.value=1500;a.connect(f);f.connect(g);a.start();L.a=a}else{const s=A.createBufferSource(),f=A.createBiquadFilter();s.buffer=this.nz;s.loop=true;f.type='bandpass';f.Q.value=.6;f.frequency.value=n==='hose'?2600:n==='roll'?170:n==='rain'?1250:500;s.connect(f);f.connect(g);s.start();L.f=f}this.loops[n]=L}const t=A.currentTime;L.g.gain.setTargetAtTime(o.v??.1,t,.08);if(n==='engine'){L.a.frequency.setTargetAtTime(38+o.r*70,t,.06);L.b.frequency.setTargetAtTime(19+o.r*35,t,.06);L.f.frequency.setTargetAtTime(260+o.r*700,t,.06)}if(n==='siren')L.a.frequency.setTargetAtTime(620+Math.sin(G.time*2.6)*260,t,.05)}
-  update(dt,me,walk){if(!G.room)this.city.update(dt,{x:me.x,z:me.z,yaw:me.yaw},G.mode==='drive'||me.st!=='free'||me.tip?0:walk);if(this.A)this.loop('rain',!!G.room&&G.wx.rain>.05,{v:.055*G.wx.rain});if(G.room&&!this.q){this.q=1;this.city.toggle(this.was=this.on)}}
+  update(dt,me,walk){if(!G.room)this.city.update(dt,{x:me.x,y:me.y,z:me.z,yaw:me.yaw},G.mode==='drive'||me.st!=='free'||me.tip?0:walk);if(this.A)this.loop('rain',!!G.room&&G.wx.rain>.05,{v:.055*G.wx.rain});if(G.room&&!this.q){this.q=1;this.city.toggle(this.was=this.on)}}
 }

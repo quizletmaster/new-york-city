@@ -11,7 +11,7 @@ export function wipe(){try{localStorage.removeItem(KEY)}catch(e){}}
 // is the straight line from a to b free of boxes? (heights count, so a low wall only hides low things)
 export function sees(ax,ay,az,bx,by,bz){const C=G.city,dx=bx-ax,dy=by-ay,dz=bz-az,L=hypot(dx,dz),n=max(1,Math.ceil(L/5));let last=null;for(let i=0;i<=n;i++){const l=C.nearSolids(ax+dx*i/n,az+dz*i/n);if(l===last)continue;last=l;for(const s of l){let lo=0,hi=1;if(dx){let p=(s.minX-ax)/dx,q=(s.maxX-ax)/dx;if(p>q){const t=p;p=q;q=t}if(p>lo)lo=p;if(q<hi)hi=q}else if(ax<s.minX||ax>s.maxX)continue;if(lo>hi)continue;if(dz){let p=(s.minZ-az)/dz,q=(s.maxZ-az)/dz;if(p>q){const t=p;p=q;q=t}if(p>lo)lo=p;if(q<hi)hi=q}else if(az<s.minZ||az>s.maxZ)continue;if(lo>hi)continue;if(dy){let p=(s.minY-ay)/dy,q=(s.maxY-ay)/dy;if(p>q){const t=p;p=q;q=t}if(p>lo)lo=p;if(q<hi)hi=q}else if(ay<s.minY||ay>s.maxY)continue;if(lo<hi)return false}}return true}
 // free ground for a round body
-export function free(x,z,r=.5,h=1.6){const y=G.city.groundHeight(x,z);for(const b of G.city.nearSolids(x,z)){if(y+h<b.minY||y+.2>b.maxY)continue;if(hypot(x-clamp(x,b.minX,b.maxX),z-clamp(z,b.minZ,b.maxZ))<r)return false}return true}
+export function free(x,z,r=.5,h=1.6,at){const y=G.city.groundHeight(x,z,at);for(const b of G.city.nearSolids(x,z)){if(y+h<b.minY||y+.2>b.maxY)continue;if(hypot(x-clamp(x,b.minX,b.maxX),z-clamp(z,b.minZ,b.maxZ))<r)return false}return true}
 
 // on a phone the hints speak about the stick and the buttons
 export const TOUCH=matchMedia('(pointer:coarse)').matches;

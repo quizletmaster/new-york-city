@@ -12,7 +12,7 @@ function vehicles(){
   [['sedan',-20.4,2],['suv',-33.4,3],['hatch',-39.4,4],['taxi',-45.2],['sedan',-57.6,0],['suv',-64,1],['van',-71.4,'#eeeeea'],['sedan',-84.4,5],['hatch',-90.4,2],['sedan',-96.4,3],['taxi',22],['sedan',28.3,0],['suv',41.2,5],['hatch',47.2,1],['sedan',61.4,6],['taxi',67.8],['suv',80.6,0],['sedan',87,3],['van',93.6,'#8a8f94']].forEach(([t,x,c])=>park(t,x,-Z+j()*.6,W+j()*.12,typeof c==='string'?c:C[c||0]));
   [['taxi',-20.6],['sedan',-27,5],['suv',-39.6,2],['suv',-73.4,0],['taxi',-79.8],['sedan',-92.2,2],['sedan',21.4,3],['suv',27.8,1],['taxi',37.6],['hatch',49.6,5],['sedan',55.8,0],['taxi',62.2],['suv',74.8,6],['sedan',88,1]].forEach(([t,x,c])=>park(t,x,Z+j()*.6,W+j()*.12,C[c||0]));
   // beyond the edge, simple versions carry on
-  for(const s of[-1,1])for(let i=0;i<7;i++){const z=124+i*7.2+(i>2?14:0);for(const t of[-1,1]){const q=r();if(q<.85)farCar(q<.34?'taxi':pick(r,['sedan','suv','hatch']),s*X,t*z,N,pick(r,C))}}
+  for(const s of[-1,1])for(let i=0;i<7;i++){const z=124+i*7.2+(i>2?14:0);for(const t of[-1,1]){const q=r();if(q<.85&&t<0)farCar(q<.34?'taxi':pick(r,['sedan','suv','hatch']),s*X,t*z,N,pick(r,C))}}
   for(const s of[-1,1])for(let i=0;i<8;i++)for(const t of[-1,1])if(r()<.86){const x=t>0?EDGE.x1+6+i*6.8:EDGE.x0-6-i*6.8;for(const SZ of STZ){const ry=SZ===-109?PI/2:W;if(SZ===0||r()<.8)farCar(r()<.24?'taxi':pick(r,['sedan','suv','hatch']),x,SZ+s*Z,ry,pick(r,C))}};
   // the white truck, unloading on the side street near the hardware store
   push(-50.4,RY,3.78,W);here();truck();pop()}

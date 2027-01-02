@@ -1,5 +1,6 @@
 // ================================================================ streets. Road surface at -0.15, sidewalks at 0
-// The plan is a grid: three avenues along Z, three streets along X, and one more street past each end that is only scenery.
+// The plan is a grid: three avenues along Z, three streets along X, and one more street past the north end that is only scenery.
+// Past the south end lie Bay Street, the waterfront and the bridge: p5b_shore.js has their outlines.
 // At the middle avenue and the middle street the crossing is a traffic circle round Halden Falls.
 const RY=-.15,AVE=9,STR=5,CR=2.5,AW2=15,SW2=9; // curb lines, corner radius, building lines
 const AVX=[0,115,230],STZ=[0,-109,-207],FALLS={x:115,z:-109,isle:26,road:36,wall:42};
@@ -9,7 +10,8 @@ const RAMP={a:[7.85,9.35],s:[11.65,13.15],d:1.6}; // ramps: crossing the avenue 
 const STAIR={x0:-17.5,x1:-15.9,z0:40,z1:46.6,n:22,r:.165,bot:-3.63,zg:47.6};
 const nearest=(a,v)=>{let b=a[0];for(const q of a)if(abs(v-q)<abs(v-b))b=q;return b};
 const isFalls=(ax,sz)=>ax===FALLS.x&&sz===FALLS.z,isMarket=(x,z)=>x>MARKET.x0&&x<MARKET.x1&&abs(z)<30;
-function groundHeight(x,z){
+function groundHeight(x,z,y){
+  if(z>=EDGE.z1)return bayHeight(x,z,y);
   if(x>STAIR.x0&&x<STAIR.x1&&z>STAIR.z0&&z<STAIR.zg)return z>=STAIR.z1?STAIR.bot:-STAIR.r*(1+min(STAIR.n-1,floor((z-STAIR.z0)/(STAIR.z1-STAIR.z0)*STAIR.n)));
   const fr=hypot(x-FALLS.x,z-FALLS.z);if(fr<FALLS.road)return fr<FALLS.isle?fallsHeight(x-FALLS.x,z-FALLS.z,fr):circleRamp(x-FALLS.x,z-FALLS.z,fr);
   if(isMarket(x,z))return marketHeight(x,z);
@@ -46,12 +48,12 @@ function ground(){
   // roads: avenues, then streets, in pieces that never end on a round number
   const longZ=(x,z0,z1)=>{const n=max(1,round((z1-z0)/40));for(let i=0;i<n;i++){const a=i?lerp(z0,z1,i/n)+.137:z0,b=i<n-1?lerp(z0,z1,(i+1)/n)+.137:z1;rq(road,x-AVE,a,x+AVE,b,RY,rm)}};
   const longX=(z,x0,x1)=>{const n=max(1,round((x1-x0)/48));for(let i=0;i<n;i++){const a=i?lerp(x0,x1,i/n)+.137:x0,b=i<n-1?lerp(x0,x1,(i+1)/n)+.137:x1;rq(road,a,z-STR-.01,b,z+STR+.01,RY,rm)}};
-  const zN=EDGE.z0-far,zS=EDGE.z1+far,xW=EDGE.x0-far*.66,xE=EDGE.x1+far*.66;
+  const zN=EDGE.z0-far,zS=BST.z0,xW=EDGE.x0-far*.66,xE=EDGE.x1+far*.66;
   for(const x of AVX)if(x===F.x){longZ(x,zN,F.z-34.7);longZ(x,F.z+34.7,zS)}else longZ(x,zN,zS);
   for(const z of STZ){const cuts=[xW];for(const x of AVX){const h=isFalls(x,z)?35.3:AVE;cuts.push(x-h,x+h)}cuts.push(xE);for(let i=0;i<cuts.length;i+=2)if(!(z===0&&cuts[i]>=AVX[1]&&cuts[i+1]<=AVX[2]))longX(z,cuts[i],cuts[i+1])}
   {const n=96;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,P=(q,r)=>[F.x+sin(q)*r,RY,F.z+cos(q)*r];road.quad(P(a,39.6),P(b,39.6),P(b,F.isle-.2),P(a,F.isle-.2),rm)}}
   // the two edge streets and plain ground beyond them, a little lower
-  rq(road,xW,EDGE.z1-.6,xE,EDGE.z1+18.6,RY-.004,rm);rq(road,xW,EDGE.z0-18.6,xE,EDGE.z0+.6,RY-.004,rm);rq(road,-800,EDGE.z1+18,1030,EDGE.z1+700,RY-.03,rm);rq(road,-800,EDGE.z0-700,1030,EDGE.z0-18,RY-.03,rm);rq(road,-800,EDGE.z0-18,EDGE.x0,EDGE.z1+18,RY-.03,rm);rq(road,EDGE.x1,EDGE.z0-18,1030,EDGE.z1+18,RY-.03,rm);
+  rq(road,xW,EDGE.z0-18.6,xE,EDGE.z0+.6,RY-.004,rm);rq(road,-800,EDGE.z0-700,1030,EDGE.z0-18,RY-.03,rm);rq(road,-2200,EDGE.z0-18,EDGE.x0,EDGE.z1,RY-.03,rm);rq(road,EDGE.x1,EDGE.z0-18,2200,EDGE.z1,RY-.03,rm);
   const w0=.16,cm=tint(MAT.concrete,'#e6e2d8'),yel=tint(MAT.plate,'#f0c030',{m:0,g:.05});
   const inCity=(x,z)=>x>EDGE.x0-4&&x<EDGE.x1+4&&z>EDGE.z0-4&&z<EDGE.z1+4;
   // one straight piece of curb from p to q (world, [x, z]); the sidewalk lies on the side given by k (+1 or -1)
@@ -95,10 +97,10 @@ function ground(){
     corner(AX,SZ,s,t,Lx,Lz)}}));
   marketPaving(walk,road);
   // ---- beyond the edges: long plain strips and curbs
-  for(const AX of AVX)for(const s of[1,-1])for(const t of[1,-1]){const z0=t>0?EDGE.z1+18:EDGE.z0-18,z1=z0+t*(far-20),x=AX+s*AVE;slab([min(x+s*w0,x+s*7),min(z0,z1),max(x+s*w0,x+s*7),max(z0,z1)],undefined,AX);run([x,z1],[x,z0],s*t>0?1:-1,60)}
+  for(const AX of AVX)for(const s of[1,-1])for(const t of[-1]){const z0=EDGE.z0-18,z1=z0+t*(far-20),x=AX+s*AVE;slab([min(x+s*w0,x+s*7),min(z0,z1),max(x+s*w0,x+s*7),max(z0,z1)],undefined,AX);run([x,z1],[x,z0],s*t>0?1:-1,60)}
   for(const SZ of STZ)for(const s of[1,-1])for(const t of[1,-1]){const x0=s>0?EDGE.x1:EDGE.x0,x1=x0+s*300,z=SZ+t*STR;slab([min(x0,x1),min(z+t*w0,z+t*5),max(x0,x1),max(z+t*w0,z+t*5)],SZ);run([x0,z],[x1,z],s*t>0?1:-1,60)}
   // curbs along the edge streets, on both sides
-  for(let i=0;i<=AVX.length;i++){const a=i?AVX[i-1]+AVE:xW,b=i<AVX.length?AVX[i]-AVE:xE;for(const[z,k]of[[EDGE.z1,-1],[EDGE.z1+18,1],[EDGE.z0,1],[EDGE.z0-18,-1]])run([a,z],[b,z],k,60)}
+  for(let i=0;i<=AVX.length;i++){const a=i?AVX[i-1]+AVE:xW,b=i<AVX.length?AVX[i]-AVE:xE;for(const[z,k]of[[EDGE.z0,1],[EDGE.z0-18,-1]])run([a,z],[b,z],k,60)}
   // plaza paving
   for(const r of cutRects([-29.72,35,-AW2,65],[[STAIR.x0,STAIR.z0,STAIR.x1,STAIR.z1]]))walk.quad([r[0],0,r[3]],[r[2],0,r[3]],[r[2],0,r[1]],[r[0],0,r[1]],MAT.paver);
   for(const[x0,z0,x1,z1,m]of PAVE)walk.quad([x0,0,z1],[x1,0,z1],[x1,0,z0],[x0,0,z0],m);
@@ -121,7 +123,7 @@ function crossMarks(AX,SZ,i,j){const da=DIRA[i],ds=DIRS[j],mk=SZ===0&&i>0,noE=mk
 function roadArt(){const r=rng(41);
   AVX.forEach((AX,i)=>STZ.forEach((SZ,j)=>{if(!isFalls(AX,SZ))crossMarks(AX,SZ,i,j)}));
   // lane lines along the avenues, broken at the crossings and the circle
-  AVX.forEach((AX,i)=>{const ok=z=>{for(const SZ of STZ)if(abs(z-SZ)<(isFalls(AX,SZ)?38.5:13))return false;return!(z>EDGE.z1-1&&z<EDGE.z1+19)&&!(z<EDGE.z0+1&&z>EDGE.z0-19)};for(const x of[-3.25,0,3.25])for(let z=EDGE.z0-90;z<EDGE.z1+100;z+=9)if(ok(z-1.6)&&ok(z+1.6))onRoad('dash',AX+x,z,.13,3,0);for(const x of[-6.5,6.5])for(let z=EDGE.z0+3;z<EDGE.z1;z+=6)if(ok(z-3)&&ok(z+3))onRoad('line',AX+x,z,.22,6)});
+  AVX.forEach((AX,i)=>{const ok=z=>{for(const SZ of STZ)if(abs(z-SZ)<(isFalls(AX,SZ)?38.5:13))return false;return z<EDGE.z1-1&&!(z<EDGE.z0+1&&z>EDGE.z0-19)};for(const x of[-3.25,0,3.25])for(let z=EDGE.z0-90;z<EDGE.z1;z+=9)if(ok(z-1.6)&&ok(z+1.6))onRoad('dash',AX+x,z,.13,3,0);for(const x of[-6.5,6.5])for(let z=EDGE.z0+3;z<EDGE.z1;z+=6)if(ok(z-3)&&ok(z+3))onRoad('line',AX+x,z,.22,6)});
   circleArt();
   // repairs and age, spread over every road
   const onA=(w)=>{const i=floor(r()*3);let z;do z=lerp(EDGE.z0,EDGE.z1,r());while(i===1&&abs(z-FALLS.z)<36);return[AVX[i]+(r()-.5)*w,z]},onS=w=>{const j=floor(r()*3);let x;do x=lerp(EDGE.x0,EDGE.x1,r());while((j===1&&abs(x-FALLS.x)<36)||(j===0&&x>122&&x<223));return[x,STZ[j]+(r()-.5)*w]},any=(p,wa,ws)=>r()<p?onS(ws):onA(wa);
