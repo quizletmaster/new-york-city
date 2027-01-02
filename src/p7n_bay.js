@@ -118,33 +118,17 @@ function bayShore(){BULBS.length=0;bridgeBoxes();BAYG={walk:new Geo,road:new Geo
 // turn of a thing so that its front (+z) looks along +w (1), -w (-1) or out along the bridge (0)
 const brRY=k=>k>0?-PI*3/4:k<0?PI/4:-PI/4;
 // ---- the other side: a landing with an island in the road, a lookout with the skyline, warehouses and towers
-function farShore(){const{walk,road,soft,solid:S}=BAYG,r=rng(1870),put=(G,P,y,m)=>{if(P.length>2)flatPoly(G,P,0,y,m,(x,z)=>[brS(x,z)*m.s,brW(x,z)*m.s])};
-  const ringP=(c,R,n=40,a0=0,a1=TAU)=>{const o=[];for(let i=0;i<(a1-a0>6.2?n:n+1);i++){const a=a0+(a1-a0)*i/n;o.push(brP(c+cos(a)*R,sin(a)*R))}return o};
-  PAINTG.push(()=>{const end=BR.len-14;
-    // the road: last piece of the ramp, then a ring
-    put(road,rectB(end,-13.2,1062,13.2),RY,MAT.asphalt);flatPoly(road,ringP(1079,22.5,48),[ringP(1079,7.5,32)],RY,MAT.asphalt);put(soft,ringP(1079,7.5,32),.06,MAT.grass);
-    // lawn round it, paths, the terrace by the water. The ring is cut out by going round it
-    const land=LAND2.map(p=>p),hole=ringP(1079,22.5,48),inner=rectB(858.5,-58,1130,58);
-    const A=clipW(inner,13.4),B=clipW(inner,-13.4,0);for(const P of[A,B]){const n=P===A?1:-1,L=clipS(P,1052,0),low=clipS(L,886,0),hi=clipS(L,886);put(walk,low,0,tint(MAT.herring,'#efe6d8'));const a=n>0?clipW(hi,22):clipW(hi,-22,0),b=n>0?clipW(hi,22,0):clipW(hi,-22);put(soft,a,.02,MAT.grass);put(walk,b,0,MAT.paver)}
-    put(walk,rectB(858.5,-13.4,874,13.4),0,tint(MAT.herring,'#efe6d8'));
-    {const C=clipS(inner,1052).map(p=>p);flatPoly(walk,C,[ringP(1079,22.5,48).map(p=>brS(...p)<1053?brP(1053,clamp(brW(...p),-14,14)):p)],0,MAT.sidewalk)}
-    // the rest of the land
-    const far=m=>clipS(land,m);flatPoly(S,far(858.2),[rectB(858.6,-58,1130,58)],-.02,tint(MAT.grass,'#c8c8a8'))});
-  for(let i=0;i<48;i++){const a=i/48*TAU,b=(i+1)/48*TAU,P=(q,R)=>brP(1079+cos(q)*R,sin(q)*R);bayCurb(P(b,7.5),P(a,7.5),-1);if(!(cos(a)<-.72&&cos(b)<-.72))bayCurb(P(a,22.5),P(b,22.5),-1)}
-  for(let i=0;i<LAND2.length;i++){const a=LAND2[i],b=LAND2[(i+1)%LAND2.length],l=hypot(a[0]-b[0],a[1]-b[1]);if(brS(...a)>1600&&brS(...b)>1600)continue;const mid=abs(brW(...a)+brW(...b))<120;quayWall(a,b);if(mid)quayRail(a,b);else riprap([a,b],min(90,round(l/2.2)),40+i,{G:BAYG.far,y:WL-.1,h:1.5,s:1.5,sp:3})}
-  for(const w of[-42,-26,26,42])place(...brP(872,w),0,quayLamp);for(let s=900;s<1050;s+=24)for(const w of[-17.5,17.5])place(...brP(s,w),0,quayLamp);for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;place(...brP(1079+cos(a)*25,sin(a)*25),0,quayLamp)}
-  for(let i=0;i<34;i++){const s=894+r()*150,w=(i&1?1:-1)*(26+r()*28);place(...brP(s,w),r()*6,()=>tree(2200+i,7.4+r()*2.4,.35))}
-  for(const w of[-46,-34,-20,20,34,46])place(...brP(869,w),brRY(0)+PI,()=>parkBench(2.2));for(const w of[-40,0,40])place(...brP(862,w),brRY(0)+PI,seeScope);
-  place(...brP(866,7),brRY(0)+PI,()=>{const G=K.base,sw=2.6,sh=sw/UVR.sg_lookout.r,ir=tint(MAT.paint,'#182328',{g:.45});for(const s of[-1,1])G.box(s*1.35-.05,0,-.05,s*1.35+.05,2.1,.05,ir,'y');G.box(-1.4,.9,-.04,1.4,2.06,.04,ir,'');for(const q of[0,PI]){push(0,0,0,q);G.pic('sg_lookout',-sw/2,.93,sw/2,.93+sh,.046);pop()}});
-  place(...brP(1079,0),0,()=>{flagPole(13,'fl_city',3);for(let i=0;i<8;i++){const a=i/8*TAU;push(sin(a)*4.6,0,cos(a)*4.6,a);planter(1.6,.8,.5,300+i);pop()}});
-  // houses. Their fronts keep to the points of the compass, like everything in this city
+function farShore(){const{solid:S}=BAYG,r=rng(1870);
+  // quay walls all round: railings where people walk, bollards at the ships, broken rock where nobody goes
+  for(let i=0;i<LAND2.length;i++){const a=LAND2[i],b=LAND2[(i+1)%LAND2.length],l=hypot(a[0]-b[0],a[1]-b[1]);if(brS(...a)>1600&&brS(...b)>1600)continue;if(i===11||i===12)continue;quayWall(a,b);if([0,1,2,3,16,17,18,19].includes(i))quayRail(a,b);else if(i>5)riprap([a,b],min(90,round(l/2.2)),40+i,{G:BAYG.far,y:WL-.1,h:1.5,s:1.5,sp:3})}
+  farGround();
+  // backdrop: houses beyond the streets, their fronts to the points of the compass like everything in this city
   const kinds=['loftB','prewarB','loftB','brick','prewarR','loft','prewarT','farG','terra','concrete'];let n=0;
-  for(let ring=0;ring<4;ring++)for(let w=-700;w<=700;w+=27+r()*16){const s0=[900,960,1040,1150][ring]+abs(w)*abs(w)*.00042+(r()-.5)*12+(abs(w)<80?250-ring*12:0),x=brX(s0,w),z=brZ(s0,w),a=15+r()*9,b=12+r()*8;if(shoreD(x,z)>-34||hypot(x-brX(985,-250),z-brZ(985,-250))<40||(s0<1150&&abs(w)<84))continue;const st=kinds[(n*3+(r()*2|0))%kinds.length],id=STY[st]?st:'prewarB',h=ring<1?16+r()*18:20+r()*26+(r()<.18?r()*70:0);back('bay far'+floor((w+700)/180)+(ring>1?'b':''),x-a,x+a,z-b,z+b,h,id,{gh:0,cw:/farG/.test(id)?1.7:3.3,kit:ring<2&&r()<.5?1:0,seed:n,tower:r()<.35&&h<60?[[.3+r()*.4,.4,1.2]]:0,corn:/prewar/.test(id)});n++}
-  // a few houses stand lit by lamps of their own
-  for(let w=-420;w<=420;w+=60)if(abs(w)>90){const s=884+w*w*.00042,x=brX(s,w),z=brZ(s,w);HALOS.push([x,4.4,z,1.6,...hex('#ffcf90'),0])}
-  // lights low along the far shore, orange and white, and one tower that stands in floodlight
-  for(let i=0;i<LAND2.length;i++){const a=LAND2[i],b=LAND2[(i+1)%LAND2.length],l=hypot(a[0]-b[0],a[1]-b[1]);if(max(brS(...a),brS(...b))>1500)continue;for(let d=r()*9;d<l;d+=6+r()*9){const q=6+r()*r()*70,x=lerp(a[0],b[0],d/l),z=lerp(a[1],b[1],d/l),s=brS(x,z)+q,w=brW(x,z);if(abs(w)<16)continue;const c=r();BULBS.push([brX(s,w),2.6+r()*(3+q*.16),brZ(s,w),.5+r()*.45,...(c<.62?[1,.46,.13]:c<.86?[1,.66,.32]:c<.95?[1,.92,.78]:[.45,1,.6])])}}
-  {const x=brX(985,-250),z=brZ(985,-250),G=BAYG.far,m=(c,e)=>glow(tint(MAT.lime,c),e*.028),dk=tint(MAT.paint,'#4a4438'),sq=(h,y0,y1,q)=>G.box(x-h,y0,z-h,x+h,y1,z+h,q,'y');sq(16,0,34,m('#cfc3ab',1));sq(10.5,34,82,m('#e4d8bd',4));for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])for(const k of[-6.6,-3.3,0,3.3,6.6])G.box(x+(u?u*10.5-.12:k-.55),37,z+(v?v*10.5-.12:k-.55),x+(u?u*10.5+.12:k+.55),78,z+(v?v*10.5+.12:k+.55),dk,'');sq(11.4,82,83.6,m('#f4ead0',9));sq(7.6,83.6,94,m('#f4ead0',12));G.cyl(x,94,z,5.2,4.8,10,12,m('#fff2d4',15));G.cyl(x,104,z,5.6,5.6,.9,12,m('#fff2d4',15));G.cyl(x,104.9,z,4.4,.25,13,12,m('#9fc9a8',9));BULBS.push([x,119,z,1.6,1,.93,.74]);for(const u of[-1,1])for(const v of[-1,1])BULBS.push([x+u*9,86,z+v*9,1.5,1,.86,.55])}
+  const house=(x,z,hh)=>{const a=15+r()*9,b=12+r()*8;if(shoreD(x,z)>-34||x>-775&&z<1356&&z>604)return;const id=STY[kinds[(n*3+(r()*2|0))%kinds.length]]?kinds[(n*3+(r()*2|0))%kinds.length]:'prewarB';back('bay far'+floor((x+1400)/260)+(z>1420?'b':''),x-a,x+a,z-b,z+b,hh,STY[id]?id:'prewarB',{gh:0,cw:3.3,kit:r()<.35?1:0,seed:n,tower:r()<.3&&hh<60?[[.3+r()*.4,.4,1.2]]:0});n++};
+  for(let k=0;k<3;k++)for(let x=-820-k*70;x<60;x+=34+r()*14)house(x,1378+k*56+r()*20,14+r()*14+k*9+(r()<.16?r()*60:0));
+  for(let k=0;k<4;k++)for(let z=[640,560,600,620][k];z<1420;z+=32+r()*16)house(-800-k*58-r()*12,z,13+r()*12+k*8+(r()<.15?r()*50:0));
+  // lights low along the shore, orange and white
+  for(let i=0;i<LAND2.length;i++){const a=LAND2[i],b=LAND2[(i+1)%LAND2.length],l=hypot(a[0]-b[0],a[1]-b[1]);if(max(brS(...a),brS(...b))>1500)continue;for(let d=r()*9;d<l;d+=8+r()*12){const q=4+r()*r()*40,x=lerp(a[0],b[0],d/l),z=lerp(a[1],b[1],d/l),s=brS(x,z)+q,w=brW(x,z);if(abs(w)<16)continue;const c=r();BULBS.push([brX(s,w),2.6+r()*3,brZ(s,w),.5+r()*.45,...(c<.62?[1,.46,.13]:c<.86?[1,.66,.32]:c<.95?[1,.92,.78]:[.45,1,.6])])}}
   // ---- the island
   PAINTG.push(()=>{const R=ISLE.r,o=[];for(let i=0;i<40;i++){const a=i/40*TAU;o.push([ISLE.x+sin(a)*R,ISLE.z+cos(a)*R])}flatPoly(S,o,0,.0,tint(MAT.grass,'#b8c49a'));for(let i=0;i<40;i++)quayWall(o[i],o[(i+1)%40])});
   push(ISLE.x,0,ISLE.z,-.55);torchCroc(BAYG.far);pop();

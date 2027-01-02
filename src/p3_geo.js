@@ -8,6 +8,7 @@ mat('granite','granite',{g:.34});mat('concrete','concrete');mat('metal','metal',
 mat('iron','metal',{c:'#232323',g:.3});mat('shutter','shutter',{g:.3});mat('wood','wood');mat('tar','tar');mat('tiles','tiles',{g:.4});mat('marble','marble',{g:.45});mat('plate','plate',{g:.35});mat('canvas','canvas');mat('ply','plywood');mat('boards','boards');
 mat('deco','deco',{c:'#9a9690',g:.4,m:.4});mat('ribbed','ribbed',{g:.3});mat('bark','bark');mat('soil','soil');mat('ceil','ceiling');mat('hex','hexA',{g:.3});mat('rubber','plain',{c:'#1b1b1c',g:.12});mat('dark','plain',{c:'#15171a',g:.1});
 mat('sidewalk','sidewalk');mat('asphalt','asphalt');mat('paver','paver',{g:.12});mat('curb','granite',{c:'#d6d4cf',g:.08});mat('leaf','plain');mat('herring','herring',{g:.1});mat('brown','brownstone');mat('grass','grass');mat('court','court',{g:.08});mat('rock','rock',{g:.5});mat('moss','moss');mat('gravel','gravel');mat('mosaic','mosaic',{g:.5});mat('copper','copper',{g:.3});mat('scales','scales',{g:.2});mat('hedge','hedge');mat('gold','steel',{c:'#ffc658',g:.8,m:.62});mat('verd','copper',{g:.45,m:.1});
+mat('setts','setts',{g:.3});mat('blue','blue',{g:.16});mat('rust','rust',{g:.1});mat('clap','clap',{g:.14});
 mat('glass','plain',{c:'#dfe8ea',g:1});
 
 // ================================================================ geometry builder: growing buffers plus a transform stack shared by every buffer
@@ -148,6 +149,8 @@ uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uHaze; uniform float uFog; u
 // day and night: the older shadow that fades out, daylight, night sky, lamp light and where it comes from
 uniform sampler2DShadow tS0; uniform mat4 uSM0; uniform float uSF; uniform vec3 uDay; uniform vec3 uSkyA; uniform float uNight; uniform sampler3D tN; uniform sampler3D tO; uniform vec3 uGlowC; uniform vec3 uSunD; uniform float uWin; uniform float uInn; uniform float uDk;
 // weather: x rain, y falling snow, z how wet things are, w how deep the snow lies (1 = about 18 cm); map of roofs, tracks, middle of the tracks, lightning
+// which part of the map this surface belongs to: boxes of its light volume, its roof map and its ground shading; uFar 1 = beyond the bridge
+uniform vec4 uVx; uniform vec4 uWr; uniform vec3 uGrd; uniform float uFar;
 uniform vec4 uWx; uniform sampler2D tC; uniform sampler2D tK; uniform vec4 uKc; uniform float uFl;
 #ifdef BAY
 uniform sampler2D tL; uniform sampler2D tG2; uniform sampler2DShadow tSb; uniform mat4 uSMb;
@@ -170,6 +173,7 @@ float baked(vec3 s){
 #ifdef BAY
  return bakedIn(tSb,(uSMb*vec4(vW+normalize(vN)*.09,1.)).xyz*.5+.5);
 #endif
+ if(uFar>.5){vec2 e=abs(s.xy-.5);float k=smoothstep(.44,.49,max(e.x,e.y));float f=k>0.?bakedIn(tS0,(uSM0*vec4(vW+normalize(vN)*.16,1.)).xyz*.5+.5):1.;return k>=1.?f:mix(bakedIn(tS,s),f,k);} // near the viewer a fine picture, beyond it a coarse one
  float b=bakedIn(tS,s); if(uSF<1.)b=mix(bakedIn(tS0,(uSM0*vec4(vW+normalize(vN)*.07,1.)).xyz*.5+.5),b,uSF); return b;}
 float sunlit(){
   float s=1.; bool far=true;
@@ -186,33 +190,36 @@ float sunlit(){
   return baked(vSC);}
 // light of the street canyon: colour = sky plus sunshine bounced off walls, a = how much sky is visible
 // light of lamps, signs and shop windows: how much there is and from which side it comes
-vec3 lamps(vec3 p,vec3 n){p+=n*.55;vec3 q=vec3((p.x-(${VX.x}.))/${VX.w}.,log2(1.+max(p.y,0.)*.25)/${NV.k},(p.z-(${VX.z}.))/${VX.d}.);vec3 c=texture(tN,q).rgb;if(c.r+c.g<.0015)return vec3(0.);vec3 d=texture(tO,q).xyz*2.-1.;return c*1.35*(max(dot(n,d),0.)+max(1.-length(d),0.)*.25+.05);}
+vec3 lamps(vec3 p,vec3 n){p+=n*.55;vec3 q=vec3((p.x-uVx.x)/uVx.z,log2(1.+max(p.y,0.)*.25)/${NV.k},(p.z-uVx.y)/uVx.w);vec3 c=texture(tN,q).rgb;if(c.r+c.g<.0015)return vec3(0.);vec3 d=texture(tO,q).xyz*2.-1.;return c*1.35*(max(dot(n,d),0.)+max(1.-length(d),0.)*.25+.05);}
 #ifdef BAY
 ${BAYAIR}#endif
 vec4 canyon(vec3 p,vec3 n){
 #ifdef BAY
- {vec4 c=openAir(p,n);vec3 lm=uNight>0.?shoreLamps(p,n)+bridgeLamps(p,n):vec3(0.);float k=p.x<-118.||p.x>348.?1.:smoothstep(104.5,112.,p.z);if(k<1.){vec3 q=p+n*2.4;vec4 v=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c=mix(v,c,k);if(uNight>0.)lm=mix(lamps(p,n),lm,k);}
+ {vec4 c=openAir(p,n);vec3 lm=uNight>0.?shoreLamps(p,n)+bridgeLamps(p,n):vec3(0.);float k=p.x<-118.||p.x>348.?1.:smoothstep(104.5,112.,p.z);if(k<1.){vec3 q=p+n*2.4;vec4 v=texture(tV,vec3((q.x-uVx.x)/uVx.z,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-uVx.y)/uVx.w));c=mix(v,c,k);if(uNight>0.)lm=mix(lamps(p,n),lm,k);}
  c.rgb=c.rgb*uDay+c.a*uSkyA+lm*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;}
 #endif
- vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-(${VX.x}.))/${VX.w}.,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-(${VX.z}.))/${VX.d}.));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;} // snow throws light back up
+ vec3 q=p+n*2.4;vec4 c=texture(tV,vec3((q.x-uVx.x)/uVx.z,log2(1.+max(q.y,0.)*.25)/5.8,(q.z-uVx.y)/uVx.w));c.rgb=c.rgb*uDay+c.a*uSkyA;if(uNight>0.)c.rgb+=lamps(p,n)*uNight;if(uWx.w>0.)c.rgb*=1.+uWx.w*.34*(.55-.45*n.y);c.rgb+=c.a*uFl;return c;} // snow throws light back up
 // how much open sky lies straight above: 0 under a roof or an awning. Small things next to a wall count as open when any side of them is
 float openSky(vec3 p,vec3 n,float any){
 #ifdef BAY
  if(p.z>103.)return 1.-smoothstep(.25,.5,underDeck(p));
 #endif
- vec2 b=vec2(1./${WX.w}.,1./${WX.d}.),u=(p.xz+n.xz*.22-vec2(${WX.x}.,${WX.z}.))*b;if(u.x<.001||u.y<.001||u.x>.999||u.y>.999)return 1.;
+ vec2 b=vec2(1./uWr.z,1./uWr.w),u=(p.xz+n.xz*.22-vec2(uWr.x,uWr.y))*b;if(u.x<.001||u.y<.001||u.x>.999||u.y>.999)return 1.;
  vec2 e=vec2(.23,.09)*b.x,f=vec2(-.09,.23)*b.y;vec4 s=vec4(texture2D(tC,u+e).r,texture2D(tC,u-e).r,texture2D(tC,u+vec2(-e.y,f.y)).r,texture2D(tC,u+vec2(e.y,-f.y)).r)-4.;s=1.-smoothstep(vec4(.10),vec4(.26),s-p.y);return mix(dot(s,vec4(.25)),max(max(s.x,s.y),max(s.z,s.w)),any);}
 float leaves(vec3 p){
 #ifdef BAY
  return 0.;
 #endif
- vec2 u=(p.xz-vec2(${WX.x}.,${WX.z}.))/vec2(${WX.w}.,${WX.d}.);vec2 t=textureLod(tC,u,0.).rg;return smoothstep(1.2,2.,t.g-4.-p.y)*step(t.r-4.,p.y+.5);}
+ vec2 u=(p.xz-vec2(uWr.x,uWr.y))/vec2(uWr.z,uWr.w);vec2 t=textureLod(tC,u,0.).rg;return smoothstep(1.2,2.,t.g-4.-p.y)*step(t.r-4.,p.y+.5);}
 float track(vec2 p){vec2 d=abs(p-uKc.xy);float f=1.-smoothstep(16.5,19.,max(d.x,d.y));return f<=0.?0.:f*texture2D(tK,p*uKc.z).r;}
 // the roadway: x distance to the lines where wheels run, y distance to the curb
 vec2 lanes(vec2 p){
 #ifdef BAY
  {vec2 q=brSW(p);float w=abs(q.y);if(q.x>6.||p.y>117.)return vec2(min(abs(abs(w-5.6)-.78),abs(abs(w-9.4)-.78)),13.-w);return vec2(abs(abs(p.y-111.6)-.78),min(p.y-104.,116.-p.y));}
 #endif
+ if(uFar>.5){vec2 r=p-vec2(${GLF(FRG.x)},${GLF(FRG.z)});float l=length(r);if(l<36.2)return vec2(abs(abs(l-${GLF((FRG.R+FRG.r)/2)})-3.7),min(36.-l,l-24.));
+  float ax=1e3,aw=6.,d=9.,e=9.;${FX.map(x=>`{float a=abs(p.x-(${GLF(x)}));if(a<ax)ax=a;}`).join('')}if(abs(p.x+545.)<20.&&p.y>899.)aw=9.;float az=1e3,sw=5.;${FZ.map(z=>`{float a=abs(p.y-${GLF(z)});if(a<az){az=a;sw=${z===1070?'6.5':'5.'};}}`).join('')}
+  bool A=ax<aw+.2,S=az<sw+.2;if(A)d=aw>8.?min(abs(abs(ax-1.6)-.78),abs(abs(ax-4.9)-.78)):abs(abs(ax-1.95)-.78);if(S)d=min(d,sw>6.?abs(abs(az-1.95)-.78):abs(abs(az-1.2)-.78));e=A&&S?9.:A?aw-ax:S?sw-az:9.;return vec2(d,e);}
  float ax=abs(p.x-115.*clamp(floor(p.x/115.+.5),0.,2.)),az=min(abs(p.y),min(abs(p.y+109.),abs(p.y+207.))),r=length(p-vec2(115.,-109.)),d=9.,e=9.;bool A=ax<9.2,S=az<5.2;
  if(r<36.2&&r>25.8){d=abs(abs(r-33.4)-.78);if(!A&&!S)e=min(36.-r,r-26.);}else{if(A)d=min(abs(abs(ax-1.6)-.78),abs(abs(ax-4.9)-.78));if(S)d=min(d,abs(az-.78));e=A&&S?9.:A?9.-ax:S?5.-az:9.;}return vec2(d,e);}
 // rings that raindrops draw on standing water
@@ -229,7 +236,7 @@ void main(){
   #endif
   vec3 V=vW-cameraPosition; float vd=length(V); V/=vd;
   vec3 alb=t.rgb*vCol.rgb; float ao=vCol.a, a=1., decal=0.;
-  #ifdef USE_COLOR
+  #if defined(USE_COLOR)||defined(DECAL)
    if(lay>=${PAGE0}.&&vMat.z>254.5){decal=1.;alb=mix(texture(tT,vec3(vUv,0.)).rgb*vCol.rgb,t.rgb,t.a);}
   #endif
   #ifdef GROUND
@@ -258,7 +265,7 @@ void main(){
       op=openSky(vW,N,flat_?0.:up);
       #ifdef CUT
         // leaves and grass: the outermost ones carry the snow, whichever way they point
-        {vec2 lu=(vW.xz-vec2(${WX.x}.,${WX.z}.))/vec2(${WX.w}.,${WX.d}.);float lt=textureLod(tC,lu,0.).g-4.-vW.y; if(vMat.y>8.)lt=9.;up=max(up*.55,smoothstep(.62,.06,lt+(w2.g-.5)*1.5+(vW.y<1.2&&vW.y>.3?.10:0.))*.94); if(vW.y<.6)up=max(up,smoothstep(uWx.w*.20+.05,uWx.w*.20,vW.y)); N=normalize(mix(N,vec3(0.,1.,0.),up*.6*smoothstep(0.,.3,uWx.w)));}
+        {vec2 lu=(vW.xz-vec2(uWr.x,uWr.y))/vec2(uWr.z,uWr.w);float lt=textureLod(tC,lu,0.).g-4.-vW.y; if(vMat.y>8.)lt=9.;up=max(up*.55,smoothstep(.62,.06,lt+(w2.g-.5)*1.5+(vW.y<1.2&&vW.y>.3?.10:0.))*.94); if(vW.y<.6)up=max(up,smoothstep(uWx.w*.20+.05,uWx.w*.20,vW.y)); N=normalize(mix(N,vec3(0.,1.,0.),up*.6*smoothstep(0.,.3,uWx.w)));}
       #endif
     #endif
     if(uWx.w>.002&&up*op>0.){
@@ -300,7 +307,7 @@ void main(){
     #ifdef BAY
     if(vW.y<.05&&N.y>.5){vec2 gu=(vW.xz-vec2(${GX2.x}.,${GX2.z}.))/${GX.s}.+.5;if(gu.x>0.&&gu.y>0.&&gu.x<1.&&gu.y<1.)ao*=texture2D(tG2,gu).r;}
     #else
-    if(vW.y<.02&&N.y>.5)ao*=texture2D(tG,(vW.xz-vec2(${GX.x}.,${GX.z}.))/${GX.s}.+.5).r;
+    if(vW.y<.02&&N.y>.5)ao*=texture2D(tG,(vW.xz-vec2(uGrd.x,uGrd.y))/uGrd.z+.5).r;
     #endif
   #endif
   amb*=1.-cov*.50*(1.-N.y); // on snow the light from above shows every slope
@@ -324,7 +331,7 @@ void main(){
   if(flat_&&wet>.01){
     vec3 Nw=normalize(vec3(rg.x*(.30+.55*pd)+(w2.r-.5)*.13*(1.-pd),1.,rg.y*(.30+.55*pd)+(w2.g-.5)*.13*(1.-pd))); float fr=.022+.978*pow(1.-clamp(-dot(Nw,V),0.,1.),5.); vec3 R=reflect(V,Nw); R.y=abs(R.y);
     vec3 sm=mirror(normalize(R+vec3(0.,.08,0.)),.30)*.42+mirror(normalize(R+vec3(0.,.42,0.)),.42)*.33+mirror(normalize(R*vec3(1.,.4,1.)),.34)*.25, ev=mix(sm,mirror(R,.04),pd);
-    if(uNight>0.){vec3 q=vec3((vW.x-(${VX.x}.))/${VX.w}.,log2(1.55)/${NV.k},(vW.z-(${VX.z}.))/${VX.d}.),d=texture(tO,q).xyz*2.-1.;ev+=texture(tN,q).rgb*uNight*pow(max(dot(R,normalize(d+1e-4)),0.),mix(7.,40.,pd))*mix(.55,1.3,pd);}
+    if(uNight>0.){vec3 q=vec3((vW.x-uVx.x)/uVx.z,log2(1.55)/${NV.k},(vW.z-uVx.y)/uVx.w),d=texture(tO,q).xyz*2.-1.;ev+=texture(tN,q).rgb*uNight*pow(max(dot(R,normalize(d+1e-4)),0.),mix(7.,40.,pd))*mix(.55,1.3,pd);}
     ev+=uSunC*sh*pow(max(dot(R,uSun),0.),mix(36.,900.,pd))*mix(.10,5.,pd);
     col=mix(col,ev*mix(.5,1.,clamp(cn.a*2.2,0.,1.))*mix(.55,1.,ao),clamp(fr*mix(.70,1.,pd)+.012+.02*pd,0.,1.)*wet);
   }

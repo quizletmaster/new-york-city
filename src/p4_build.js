@@ -1,7 +1,7 @@
 
 // ================================================================ city data that the builders fill in
 const CELL=25;let CH=new Map,K=null,BL={},BOXES=[],SOLID=[],STY=[],STYV=[],CARS=[],STEAM=[],TREES=[],FARG=null;
-function chunkAt(x,z){const i=floor(x/CELL),j=floor(z/CELL),k=i+','+j;let c=CH.get(k);if(!c){c={i,j,base:new Geo,fine:new Geo,glass:new Geo,over:new Geo,cut:new Geo,scr:new Geo,wat:new Geo,pool:new Geo};CH.set(k,c)}return K=c}
+function chunkAt(x,z){const i=floor(x/CELL),j=floor(z/CELL),k=(FARON?'f':'')+i+','+j;let c=CH.get(k);if(!c){c={i,j,far:FARON,base:new Geo,fine:new Geo,glass:new Geo,over:new Geo,cut:new Geo,scr:new Geo,wat:new Geo,pool:new Geo};CH.set(k,c)}return K=c}
 const here=(x=0,z=0)=>{const p=wp(x,0,z);return chunkAt(p[0],p[2])};
 function place(x,z,ry,fn,y=0){push(x,y,z,ry);here();fn();pop()}
 // collision box from local corners; y1 is its height
@@ -49,7 +49,7 @@ const plainWall=(G,x0,x1,y0,y1,m,z=0)=>G.quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,
 const insetR=(R,i)=>typeof i==='number'?{x0:R.x0+i,x1:R.x1-i,z0:R.z0+i,z1:R.z1-i}:{x0:R.x0+(i.W||0),x1:R.x1-(i.E||0),z0:R.z0+(i.N||0),z1:R.z1-(i.S||0)};
 // A building above its ground floor. tiers: [{st, n floors, cw bay, in inset, m margin, piers, face:{side:style}}], party: {side: height hidden by the neighbour}
 function mass(o){
-  const B=blk(o.b);let R={x0:o.x0,x1:o.x1,z0:o.z0,z1:o.z1},y=o.gh,party=o.party||{};const g0=o.core||R;if(y>0)BOXES.push([g0.x0,0,g0.z0,g0.x1,y,g0.z1,o.alb||[.42,.36,.3]]);if((R.x0>EDGE.x0-31&&R.x1<EDGE.x1+31&&R.z0>EDGE.z0-31&&R.z1<EDGE.z1+31)||o.solid)SOLID.push({minX:g0.x0,maxX:g0.x1,minZ:g0.z0,maxZ:g0.z1,minY:-4,maxY:y+o.tiers[0].n*STY[o.tiers[0].st].ch,kind:'building'});const out=[];
+  const B=blk(o.b);let R={x0:o.x0,x1:o.x1,z0:o.z0,z1:o.z1},y=o.gh,party=o.party||{};const g0=o.core||R;if(y>0)BOXES.push([g0.x0,0,g0.z0,g0.x1,y,g0.z1,o.alb||[.42,.36,.3]]);if((R.x0>EDGE.x0-31&&R.x1<EDGE.x1+31&&R.z0>EDGE.z0-31&&R.z1<EDGE.z1+31)||o.solid||(FARON&&o.solid!==0))SOLID.push({minX:g0.x0,maxX:g0.x1,minZ:g0.z0,maxZ:g0.z1,minY:-4,maxY:y+o.tiers[0].n*STY[o.tiers[0].st].ch,kind:'building'});const out=[];
   if(o.gf&&y>0)for(const sd of'NSEW'){if((party[sd]||0)>y)continue;onFace(R,sd,w=>wall(B.w,w,0,y,o.gf,{m:.5,cw:STY[o.gf].ww+.9,tintc:o.gfc}))}
   // side walls at street level: shared walls stay plain, block ends get simple shopfronts
   if(!o.gf&&!o.core&&y>0){const wm=MAT[STY[o.tiers[0].st].wall]||MAT.matte;for(const sd in party)if(party[sd]!==undefined)onFace(insetR(R,.02),sd,w=>{plainWall(B.t,0,w,0,y,o.tc?tint(wm,o.tc):wm)})}

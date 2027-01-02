@@ -15,7 +15,8 @@ const PIER={x0:-74,x1:-58,z0:150,z1:206};
 // the broad timber pier on the sunrise side of the bridge, in bridge coordinates: the place to look at the lights on the cables
 const VP={s0:168,s1:384,w0:-45,w1:-89};
 const LAND1=[[-2200,-60],[-2200,150],[PIER.x0,150],[PIER.x0,PIER.z1],[PIER.x1,PIER.z1],[PIER.x1,150],...SHORE_BEACH,brP(190,30),brP(206,14),brP(211,-4),brP(210,-22),brP(200,-40),brP(185,-45),brP(VP.s1,VP.w0),brP(VP.s1,VP.w1),brP(VP.s0,VP.w1),brP(VP.s0,VP.w0),brP(12,-45),[264,154],[274,150],[2200,150],[2200,-60]];
-const LAND2=[[858,-20],[858,20],[864,52],[878,140],[905,260],[960,420],[1100,620],[1500,760],[2600,900],[2600,-900],[1500,-760],[1080,-600],[930,-430],[885,-260],[870,-140],[863,-52]].map(p=>brP(...p));
+// the far side. West of the bridge the front turns into a straight quay for ships, with a basin at its end
+const LAND2=[brP(858,-20),brP(858,20),[-418,689.4],[-468,689.4],[-468,664],[-722,664],[-722,604],[-748,560],[-746,506],[-986,463],[-1368,647],[-2245,1326],...[[2600,-900],[1500,-760],[1080,-600],[930,-430],[885,-260]].map(p=>brP(...p)),[-279,847],[-293,833],brP(863,-52)];
 const ISLE={x:470,z:640,r:46}; // the island with the statue
 const pierAt=i=>i>=18&&i<22; // and which are the edges of the timber pier
 const beachAt=i=>i>=6&&i<6+SHORE_BEACH.length-1; // which edges of LAND1 are beach
@@ -36,7 +37,7 @@ const BEACH={poly:[[88,150],[147,150],[152.2,159.35],...SHORE_BEACH.slice().reve
 const onBeach=(x,z)=>x>84&&x<156&&z>149&&z<204&&(inPoly(x,z,BEACH.poly)||(shoreD(x,z)>-1.5&&sdfAt(SDF.B,x,z)>.55));
 const bayRoad=(x,z)=>{const s=brS(x,z),w=brW(x,z);return s>-30&&s<14&&w>-13.2&&w<17};
 function landHeight(x,z){if(z<BST.z1&&z>=EDGE.z1){if(z>=BST.z0||abs(x-nearest(AVX,x))<AVE)return RY;return 0}
-  if(bayRoad(x,z))return RY;const d=shoreD(x,z);if(onBeach(x,z))return beachY(d);if(d>0)return WL-3.5;const s=brS(x,z);if(s>1040){const w=brW(x,z);if(s<1062?abs(w)<13.2:hypot(s-1079,w)<22.5&&hypot(s-1079,w)>7.5)return RY}return 0}
+  if(bayRoad(x,z))return RY;const d=shoreD(x,z);if(onBeach(x,z))return beachY(d);if(d>0)return WL-3.5;return brS(x,z)>857?farHeight(x,z):0}
 // y: where the asker stands. Without it the lower floor counts on land and the bridge over the water
 function bayHeight(x,z,y){const s=brS(x,z),w=abs(brW(x,z));if(s>0&&s<BR.len&&w<BR.hw+.3){const m=s>BR.mid?2*BR.mid-s:s,base=brY(s),road=base+RY,up=base+brLift(s);
     const deck=w<=BR.pw+.1?up:w<brWide(s)?(y!==undefined&&y<up-2.2?road:up):road;
@@ -52,7 +53,7 @@ function bayClamp(p,r,y,from){
     w=sg*a;back();return p}
   // beside the ramp and the anchorage
   {const out=m>14&&m<BR.a0-2?BR.hw+.75:m>=BR.a0-2&&m<BR.a1+.5?17.4:0;if(out&&abs(w)<out+r&&s>-5&&s<BR.len+5){const near=m>=BR.a0-2&&BR.a1+.5-m<out-abs(w);if(near)s+=(s>BR.mid?-1:1)*(BR.a1+.5+r-m);else w=sg*(out+r);back()}}
-  if(s<500){p.x=clamp(p.x,EDGE.x0+1.5,EDGE.x1-1.5)}else{w=clamp(brW(p.x,p.z),-54,54);s=min(brS(p.x,p.z),1126);back()}
+  if(s<500)p.x=clamp(p.x,EDGE.x0+1.5,EDGE.x1-1.5);else farClamp(p,r)
   // the edge of the quay, and how far one can wade
   const lim=onBeach(p.x,p.z)?3.2:-(r+.28),d=shoreD(p.x,p.z);if(d>lim){const e=1.5,gx=shoreD(p.x+e,p.z)-shoreD(p.x-e,p.z),gz=shoreD(p.x,p.z+e)-shoreD(p.x,p.z-e),l=hypot(gx,gz)||1;p.x-=gx/l*(d-lim);p.z-=gz/l*(d-lim)}
   return p}

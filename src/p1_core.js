@@ -97,6 +97,12 @@ tile('scales',1.2,(x,y,i,o)=>{ // overlapping rounded roof slates
 tile('hedge',1.2,(x,y,i,o)=>{ // clipped hedge leaves
   const q=TS/26,r=floor(y/q*1.25),c=floor(x/q+(r&1)*.5),u=(x/q+(r&1)*.5)-c-.5,v=y/q*1.25-r-.5,h=hash(c%26,r%32,9),a=h*3,p=u*cos(a)+v*sin(a),t=-u*sin(a)+v*cos(a),e=p*p*5+t*t*13,k=(e<1?.72+.5*h+.3*(1-e):.34)*(.92+(F2[i]-.5)*.4);o[0]=88*k;o[1]=122*k;o[2]=50*k;o[3]=60});
 
+// ---- for the far side of the bridge: granite setts, bluestone flags, rusted plate, painted weatherboard
+tile('setts',2.4,(x,y,i,o)=>{const R=16,q=TS/R,r=floor(y/q),W=TS/9,sh=(r&1)*W*.5+(hash(r,61)-.5)*W*.3,u=(x+sh+TS)%TS,c=floor(u/W),fx=u-c*W,fy=y-r*q,h=hash(c%9,r,62),h2=hash(c%9,r,63),e=min(min(fx,W-fx)/(W*.16),min(fy,q-fy)/(q*.22)),d=min(1,max(0,e-.16-(F3[i]-.5)*.5)),b=(.30+.70*sqrt(d))*(.74+.42*h)*(1+(F3[i]-.5)*.22+(FW[i]-.5)*.08),t=h2>.72?[1.1,.98,.86]:h2<.2?[.92,.97,1.06]:[1,1,1];o[0]=132*b*t[0];o[1]=127*b*t[1];o[2]=121*b*t[2];o[3]=60+150*d*(.6+.5*h)});
+tile('blue',4.8,(x,y,i,o)=>{const q=TS/3,r=floor(y/q),W=TS/(2+(r%2)),c=floor(x/W),fx=x-c*W,fy=y-r*q,j=min(min(fx,W-fx),min(fy,q-fy)),h=hash(c,r,71),k=(.84+.20*h+(F1[i]-.5)*.22+(F2[i]-.5)*.14+(F3[i]-.5)*.10)*(j<1.7?.52:j<4?.93:1);o[0]=138*k*(h>.7?1.06:1);o[1]=143*k;o[2]=150*k*(h<.25?1.05:.98);o[3]=120});
+tile('rust',2,(x,y,i,o)=>{const a=F1[i]*.55+at(F2,x*2,y>>1)*.45,b=clamp((a-.42)*4),k=.82+(F3[i]-.5)*.5+(FW[i]-.5)*.12,sm=(x%256<2.5||y%256<2.5)?.6:1;o[0]=lerp(146,104,b)*k*sm;o[1]=lerp(92,58,b)*k*sm;o[2]=lerp(62,40,b)*k*sm;o[3]=30});
+tile('clap',2.4,(x,y,i,o)=>{const N=16,q=TS/N,v=(y%q)/q,r=floor(y/q),g=at(F3,x>>3,y*2+r*31),e=(floor(x/TS*2+hash(r,81))+hash(r,81)>1?1:0),k=(v<.10?.52:v<.18?.84:.98+.05*v)*(.95+(g-.5)*.10+(F1[i]-.5)*.08);o[0]=o[1]=250*k;o[2]=246*k;o[3]=120});
+
 async function buildTiles(step){
   F1=field(4,4,11);F2=field(16,4,22);F3=field(64,3,33);FW=new Float32Array(TS*TS);for(let i=0;i<FW.length;i++)FW[i]=hash(i,77);
   // stretch the noise so it uses the full range
