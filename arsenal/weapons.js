@@ -79,9 +79,9 @@ export class Weapons {
     const A = this.act; if (A) { const t0 = A.t; A.t += dt * (A.kind === 'reload' ? d.speed * 1.02 : 1); for (const [t, n] of A.p.ev) if (t0 < t && A.t >= t) { this.on.say(n); if (n === 'seat') { S.bump.hit(0.010); } if (n === 'close') S.bump.hit(-0.006); } if (A.kind === 'reload' && !A.fed && A.t >= A.p.full) { A.fed = true; g.n = d.rounds + (A.empty ? 0 : 1); this.hammer = 0; this.on.change(); } if (A.p.drop && t0 < A.p.drop && A.t >= A.p.drop) this.on.drop?.(g); if (A.kind === 'look' && (o.fire || o.aim)) { this.act = null; } else if (A.t >= A.p.len) this.act = null; }
     const act = this.act, busy = this.busy, can = !this.next && !busy && this.up > 0.8 && !(this.run > 0.35);
     // trigger
-    if (o.press) this.queue = 0.14; const auto = d.modes[g.mode] === 'Auto', want = auto ? o.fire : this.queue > 0;
-    if (want && can && !o.sprint) { if (g.n > 0) { let n = 0; if (this.cd < -0.05) this.cd = 0; while (this.cd <= 0 && g.n > 0 && n++ < 3) { this.shoot(); this.cd += 60 / d.rpm; if (!auto) { this.queue = 0; break; } } } else if (o.press) { this.on.say('dry'); this.hammer = 1; this.queue = 0; this.cd = 0.15; setTimeout(() => { if (this.g === g && g.n === 0 && !this.act && !this.next) this.reload(); }, 170); } }
-    this.pull += ((o.fire && can ? 1 : 0) - this.pull) * min(1, dt * 34);
+    if (o.press) this.queue = 0.14; const auto = d.modes[g.mode] === 'Auto', want = this.queue > 0 || (auto && o.fire);
+    if (want && can && !o.sprint) { if (g.n > 0) { let n = 0; if (this.cd < -0.05) this.cd = 0; while (this.cd <= 0 && g.n > 0 && n++ < 3) { this.shoot(); this.cd += 60 / d.rpm; this.queue = 0; if (!auto || !o.fire) break; } } else if (o.press) { this.on.say('dry'); this.hammer = 1; this.queue = 0; this.cd = 0.15; setTimeout(() => { if (this.g === g && g.n === 0 && !this.act && !this.next) this.reload(); }, 170); } }
+    this.pull += (((o.fire || this.cyc < 0.05) && can ? 1 : 0) - this.pull) * min(1, dt * 34);
     const aimTo = o.aim && !busy && !this.next && !act && this.up > 0.6 && !o.sprint ? 1 : 0, sp = d.pistol ? 9.5 : 7.6 - (d.rounds > 29 && d.cat === 0 ? 0.6 : 0); this.a = clamp(this.a + Math.sign(aimTo - this.a) * min(abs(aimTo - this.a), dt * sp * 0.72)); const a = ease(this.a);
     this.run += ((o.sprint && !busy && !o.fire ? 1 : 0) - this.run) * (1 - exp(-dt * 9)); const ad = 1 - a, run = this.run * ad;
 

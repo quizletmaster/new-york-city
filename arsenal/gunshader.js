@@ -79,7 +79,7 @@ void main() {
     float wr = smoothstep(.56, .84, w * uWear), rub = smoothstep(.3, .7, edge + (A.g - .5) * .5), st = texture2D(uNoise, vec2(q.x * 2.2, q.y * 46.)).r; F0 = tint * vec3(.083, .083, .088); di = tint * .012 * vec3(1.); ro = .35 + (smear - .5) * .22 + (st - .5) * .1 - rub * .05; b = fine.xy * .07 * far + vec2(0., (st - .5) * .06);
     F0 = mix(F0, F0 * 1.7 + .015, rub * .55); F0 = mix(F0, vec3(.53, .52, .50), wr); ro = mix(ro, .27, wr); di *= 1. - wr; F0 = mix(F0, vec3(.30, .30, .29), scr * .5); ro = mix(ro, .3, scr * .6);
   } else if (k == 2) {   // bare, machined
-    float ln = texture2D(uNoise, vec2(q.x * 1.1, q.y * 95.)).r; F0 = vec3(.60, .585, .56) * tint * (.86 + .25 * ln); di = vec3(0.); ro = .23 + .16 * ln + (smear - .5) * .16; b = vec2(0., (ln - .5) * .16) * far; F0 *= 1. - .35 * smoothstep(.55, .8, A.b * .5 + D.r * .5);
+    float ln = texture2D(uNoise, vec2(q.x * 1.1, q.y * 95.)).r; F0 = vec3(.60, .585, .56) * tint * (.86 + .25 * ln); di = vec3(0.); ro = .23 + .16 * ln + (smear - .5) * .16; b = vec2(0., (ln - .5) * .16) * far; F0 *= 1. - .35 * smoothstep(.5, .8, A.g * .5 + D.r * .5);
   } else if (k == 3) {   // moulded polymer
     di = tint * vec3(.0260, .0265, .0276); ro = .56 - edge * .17 + (smear - .5) * .16; b = (fine.xy * .34 + mid.zw * .05) * far; float wr = scr * .7; di += wr * .012; ro -= wr * .08;
   } else if (k == 4) {   // rubber
@@ -96,7 +96,7 @@ void main() {
     F0 = vec3(.07, .06, .10); di = vec3(.001); ro = .03; float l = 1. - smoothstep(.010, .0155, length((uRoot * vec4(vP, 1.)).xyz - uLens.xyz)); vec3 c = lightIt(N, G, V, di, F0, ro, 1., 0., 0.); vec3 r = (uRoot * vec4(vP, 1.)).xyz - uLens.xyz; float core = exp(-dot(r, r) * 26000.); c += vec3(.95, .98, 1.) * uLens.w * l * (1.2 + 22. * core); gl_FragColor = vec4(c, 1.); return;
   } else if (k == 10) { float ws = D.r * .6 + A.r * .5; if (ws < .30) discard; di = tint * .42; ro = .62; }
   else if (k == 12) {    // brushed stainless
-    float ln = texture2D(uNoise, vec2(q.x * 1.3, q.y * 120.)).r, l2 = texture2D(uNoise, vec2(q.x * 3.1, q.y * 47.) + .4).a; F0 = vec3(.56, .55, .535) * tint * (.9 + .16 * ln); di = vec3(0.); ro = .25 + .17 * ln + (smear - .5) * .2; b = vec2(0., (ln - .5) * .15 + (l2 - .5) * .07) * far; float rub = smoothstep(.3, .75, edge + (A.g - .5) * .4); F0 = mix(F0, vec3(.62, .61, .60), rub * .7); ro = mix(ro, .2, rub * .5); F0 *= 1. - .3 * smoothstep(.55, .85, A.b);
+    float ln = texture2D(uNoise, vec2(q.x * 1.3, q.y * 120.)).r, l2 = texture2D(uNoise, vec2(q.x * 3.1, q.y * 47.) + .4).a; F0 = vec3(.56, .55, .535) * tint * (.9 + .16 * ln); di = vec3(0.); ro = .25 + .17 * ln + (smear - .5) * .2; b = vec2(0., (ln - .5) * .15 + (l2 - .5) * .07) * far; float rub = smoothstep(.3, .75, edge + (A.g - .5) * .4); F0 = mix(F0, vec3(.62, .61, .60), rub * .7); ro = mix(ro, .2, rub * .5); F0 *= 1. - .22 * smoothstep(.5, .85, A.g); ro += .10 * smoothstep(.45, .8, A.g); F0 = mix(F0, F0 * .62, scr * .7);
   } else if (k == 13) { gl_FragColor = vec4(0., 0., 0., 1.); return; }
   // grime settles in corners; oil leaves softer, darker patches
   if (k != 7 && k != 8) { float du = dirt * smoothstep(.25, .7, A.g + D.r * .3); di = mix(di, vec3(.020, .0175, .0145), du * .6); F0 = mix(F0, vec3(.03), du * .55); ro = mix(ro, .85, du * .7); }
